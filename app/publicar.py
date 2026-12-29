@@ -123,12 +123,14 @@ def _vizinhos(pixels: list[str]) -> list[str]:
 
 def texto_do_chamado(queda: dict, postes: list[dict], ate: datetime) -> str:
     lampadas = sum(p["lampadas"] or 1 for p in postes)
+    n = len(queda["pixels"])
+    tamanho = "cerca de 460 m de lado" if n == 1 else f"{n} quadros vizinhos de cerca de 460 m"
     base = "à última estação seca" if queda.get("persistente") else "aos três meses anteriores"
     return (
         "Solicito vistoria da iluminação pública nesta área. "
         f"Imagens noturnas de satélite (NOAA) até {ate:%d/%m/%Y} mostram queda de cerca de "
         f"{queda['queda_pct']:.0f}% no brilho em relação {base}. "
-        f"Centro da área: {queda['lat']:.5f}, {queda['lon']:.5f}, com cerca de 460 m de lado. "
+        f"Centro da área: {queda['lat']:.5f}, {queda['lon']:.5f} ({tamanho}). "
         f"Há {len(postes)} postes ({lampadas} lâmpadas) no trecho, marcados na imagem anexa. "
         "Verificar lâmpadas apagadas, falta de energia no circuito e árvores encobrindo a luz."
     )

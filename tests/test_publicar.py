@@ -68,3 +68,11 @@ def test_imagens_sem_foto_disponivel(monkeypatch, tmp_path):
     vazio = np.full((j.altura, j.largura), np.nan)
     imagens.antes_e_depois(b, [pixel], vazio, vazio, j, 50)
     assert a.stat().st_size > 5000 and b.stat().st_size > 5000
+
+
+def test_bloco_sem_dados_da_esri():
+    bloco = np.full((256, 256, 3), 204, "uint8")
+    bloco[100:120, 60:200] = 255  # texto do aviso
+    bloco[0, 0] = (200, 20, 20)
+    assert imagens._sem_dados(bloco)
+    assert not imagens._sem_dados(np.random.default_rng(0).integers(0, 255, (256, 256, 3)).astype("uint8"))

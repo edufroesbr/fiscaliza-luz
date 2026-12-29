@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/alerta-diario.yml']
+    paths: ['.github/workflows/alerta-diario.yml', 'app/**.py']
 
 permissions:
   contents: write # ramo "alertas", com as imagens

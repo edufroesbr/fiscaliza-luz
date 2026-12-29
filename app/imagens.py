@@ -3,6 +3,7 @@
 import io
 import math
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from rasterio.windows import from_bounds
 from . import fontes
 
 ESRI = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
+NIVEIS = (18, 17)  # aproximação dos blocos da Esri: cerca de 0,6 e 1,2 m por pixel
 SENTINEL = "https://sentinel-cogs.s3.us-west-2.amazonaws.com"
 CEU_LIMPO = (2, 4, 5, 6, 7, 11)  # classes da máscara de cena do Sentinel-2 sem nuvem nem sombra
 VERMELHO, AMARELO = "#ff3b30", "#ffd60a"
@@ -89,28 +91,56 @@ def foto_diurna(limites: tuple[float, float, float, float], dias: int = 150):
 
 
 def foto_nitida(limites: tuple[float, float, float, float]):
-    """Imagem aérea da Esri, de até 0,5 m por pixel: (imagem, data ou None), ou None se falhar."""
+    """Imagem aérea da Esri: (imagem, data ou None), ou None se falhar em todos os níveis."""
+    return next((f for n in NIVEIS if (f := _foto_esri(limites, n))), None)
+
+
+def _sem_dados(bloco: np.ndarray) -> bool:
+    """Bloco cinza que o serviço devolve onde não tem imagem naquele nível."""
+    # Fundo uniforme com um texto claro; foto de verdade varia de pixel a pixel.
+    return bool((np.abs(bloco.astype(int) - 204).max(axis=2) <= 3).mean() > 0.8)
+
+
+def _foto_esri(limites: tuple[float, float, float, float], nivel: int):
     oeste, sul, leste, norte = limites
-    largura = 1600
-    altura = round(largura * (norte - sul) / ((leste - oeste) * math.cos(math.radians(sul))))
-    quadro = f"{oeste},{sul},{leste},{norte}"
+
+    def posicao(lon: float, lat: float) -> tuple[float, float]:
+        """Posição em pixels no mosaico mundial do nível pedido."""
+        mundo = 256 * 2**nivel
+        y = math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)) / math.pi
+        return (lon + 180) / 360 * mundo, (1 - y) / 2 * mundo
+
+    (x0, y0), (x1, y1) = posicao(oeste, norte), posicao(leste, sul)
+    colunas = range(int(x0 // 256), int(x1 // 256) + 1)
+    linhas = range(int(y0 // 256), int(y1 // 256) + 1)
+
+    def bloco(posicao: tuple[int, int]) -> np.ndarray:
+        for tentativa in range(3):
+            try:
+                r = requests.get(f"{ESRI}/tile/{nivel}/{posicao[0]}/{posicao[1]}", timeout=20)
+                r.raise_for_status()
+                return plt.imread(io.BytesIO(r.content), format="jpg")[..., :3]
+            except (requests.RequestException, OSError, ValueError, SyntaxError):
+                if tentativa == 2:
+                    raise
+
     try:
-        r = requests.get(
-            f"{ESRI}/export",
-            params={"bbox": quadro, "bboxSR": 4326, "imageSR": 4326, "size": f"{largura},{altura}"}
-            | {"format": "jpg", "f": "image"},
-            timeout=40,
-        )
-        r.raise_for_status()
-        foto = plt.imread(io.BytesIO(r.content), format="jpg")
+        with ThreadPoolExecutor(8) as grupo:
+            blocos = list(grupo.map(bloco, [(y, x) for y in linhas for x in colunas]))
     except (requests.RequestException, OSError, ValueError, SyntaxError):
         return None
+    if any(_sem_dados(b) for b in blocos):
+        return None
+    n = len(colunas)
+    mosaico = np.vstack([np.hstack(blocos[i : i + n]) for i in range(0, len(blocos), n)])
+    a, b = round(y0) - linhas[0] * 256, round(x0) - colunas[0] * 256
+    foto = mosaico[a : a + round(y1 - y0), b : b + round(x1 - x0)]
     try:
         r = requests.get(
             f"{ESRI}/identify",
             params={"geometry": f"{(oeste + leste) / 2},{(sul + norte) / 2}", "geometryType": "esriGeometryPoint"}
-            | {"sr": 4326, "layers": "all", "tolerance": 1, "mapExtent": quadro, "f": "json"}
-            | {"imageDisplay": f"{largura},{altura},96", "returnGeometry": "false"},
+            | {"sr": 4326, "layers": "all", "tolerance": 1, "mapExtent": f"{oeste},{sul},{leste},{norte}", "f": "json"}
+            | {"imageDisplay": f"{foto.shape[1]},{foto.shape[0]},96", "returnGeometry": "false"},
             timeout=30,
         )
         datas = [x["attributes"].get("DATE (YYYYMMDD)") for x in r.json()["results"]]
@@ -145,7 +175,7 @@ def _area(pixels: list[str], margem: float) -> tuple[float, float, float, float]
 def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_volta: list[tuple]) -> date | None:
     """Foto diurna com a área em alerta e os postes (lat, lon). Devolve a data da foto."""
     limites = _area(pixels, fontes.RES * 0.45)
-    foto = foto_nitida(limites) or foto_nitida(limites)  # o serviço falha de vez em quando
+    foto = foto_nitida(limites)
     fonte = "Esri, Vantor, Earthstar Geographics"
     if foto is None:
         foto, fonte = foto_diurna(limites), "Copernicus Sentinel-2"
@@ -168,8 +198,8 @@ def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_v
     x0, y0 = oeste + (leste - oeste) * 0.04, sul + (norte - sul) * 0.04
     eixo.plot([x0, x0 + grau], [y0, y0], c="black", lw=6, solid_capstyle="butt")
     eixo.plot([x0, x0 + grau], [y0, y0], c="white", lw=3, solid_capstyle="butt")
-    eixo.text(
-        x0, y0 + (norte - sul) * 0.014, "100 m", fontsize=10, weight="bold", bbox={"fc": "white", "ec": "none", "pad": 2}
+    eixo.annotate(
+        "100 m", (x0, y0), (0, 9), textcoords="offset points", fontsize=10, weight="bold", bbox={"fc": "white", "ec": "none", "pad": 2}
     )
 
     def marca(cor, tamanho):
@@ -187,7 +217,10 @@ def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_v
     if foto:
         quando = f", {foto[1]:%d/%m/%Y}" if foto[1] else ""
         rodape = f"Foto: {fonte}{quando}. " + rodape
-    eixo.text(0.5, -0.09, rodape, transform=eixo.transAxes, ha="center", fontsize=8, color="#555555")
+    eixo.annotate(
+        rodape, (0.5, 0), (0, -42), xycoords="axes fraction", textcoords="offset points", ha="center",
+        fontsize=8, color="#555555",
+    )
     fig.savefig(destino, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return foto[1] if foto else None
