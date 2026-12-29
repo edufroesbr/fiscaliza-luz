@@ -76,3 +76,13 @@ def test_bloco_sem_dados_da_esri():
     bloco[0, 0] = (200, 20, 20)
     assert imagens._sem_dados(bloco)
     assert not imagens._sem_dados(np.random.default_rng(0).integers(0, 255, (256, 256, 3)).astype("uint8"))
+
+
+def test_area_sem_poste_so_entra_onde_o_cadastro_e_incompleto(monkeypatch):
+    monkeypatch.setattr(publicar, "_postes", lambda pixels: [])
+    q = {"pixels": ["1,2"], "queda_pct": 40.0, "lat": -15.77, "lon": -47.88, "persistente": False}
+    assert publicar.areas_para_vistoria([q | {"incompleto": False}], []) == []
+    (area,) = publicar.areas_para_vistoria([q | {"incompleto": True}], [])
+    assert area["incompleto"] and area["recente"]
+    corpo = publicar.corpo_da_issue("5300108", q | {"incompleto": True}, [], datetime(2026, 12, 1), ["a", "b"])
+    assert "0 postes" not in corpo and "não mostra todos os postes" in corpo

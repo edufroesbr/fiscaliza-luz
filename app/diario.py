@@ -31,6 +31,9 @@ REGRAS = ((3, 50), (5, 30))
 PERSISTENTE = (20, 25)  # passagens limpas recentes, queda mínima em %
 CONFIRMAR = 5  # e cada satélite, sozinho, precisa mostrar ao menos esta queda, em %
 OBSERVAR = 10  # queda mínima, em %, em relação aos vizinhos para a área entrar na lista de vistoria
+# Onde a base da ANEEL soma as lâmpadas em poucos pontos: (oeste, sul, leste, norte).
+# Ali, não haver poste cadastrado não quer dizer que não haja luz pública. Ver docs/piloto-brasilia.md.
+CADASTRO_INCOMPLETO = {"5300108": (-47.94, -15.84, -47.845, -15.73)}  # Plano Piloto
 REFERENCIAS = Path(__file__).resolve().parent / "referencias"
 
 
@@ -252,6 +255,11 @@ def em_observacao(
     return sorted(saida, key=lambda q: -q["queda_pct"])
 
 
+def cadastro_incompleto(codigo: str, q: dict) -> bool:
+    oeste, sul, leste, norte = CADASTRO_INCOMPLETO.get(codigo, (0, 0, 0, 0))
+    return oeste <= q["lon"] <= leste and sul <= q["lat"] <= norte
+
+
 def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
     j, dentro = _regiao(codigo)
     datas, camadas, satelites = carregar(codigo, dentro)
@@ -263,13 +271,17 @@ def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
     for q in quedas:
         posicoes = [tuple(map(int, p.split(","))) for p in q["pixels"]]
         q["persistente"] = all(bool(d["persistente"][a - linha0, b - coluna0]) for a, b in posicoes)
-    # Com o cadastro importado, queda onde não há poste não é da iluminação pública.
+    observar = em_observacao(codigo, camadas, satelites, j, dentro)
+    for q in quedas + observar:
+        q["incompleto"] = cadastro_incompleto(codigo, q)
+    # Com o cadastro importado, queda onde não há poste não é da iluminação pública,
+    # a não ser onde se sabe que o cadastro é incompleto.
     com_poste = chamados.pixels_com_poste(
         j.oeste, j.norte - j.altura * fontes.RES, j.oeste + j.largura * fontes.RES, j.norte
     )
     todas = len(quedas)
     if com_poste:
-        quedas = [q for q in quedas if com_poste & set(q["pixels"])]
+        quedas = [q for q in quedas if q["incompleto"] or com_poste & set(q["pixels"])]
     resultado = {
         "passagens_uteis": len(datas),
         "ultima_util": datas[-1].isoformat() if datas else None,
@@ -277,7 +289,7 @@ def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
         "locais": len(quedas),
         "sem_poste": todas - len(quedas),
         "quedas": quedas,
-        "observar": em_observacao(codigo, camadas, satelites, j, dentro),
+        "observar": observar,
         "mapas": (j, d.get("mapa_antes"), d.get("mapa_depois")),
     }
     # Queda só contra a estação seca é indício fraco: entra na lista de vistoria, sem chamado.

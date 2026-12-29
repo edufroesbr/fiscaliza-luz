@@ -119,7 +119,8 @@ def areas_para_vistoria(quedas: list[dict], observar: list[dict]) -> list[dict]:
     saida, vistos = [], set()
     for q in quedas + observar:
         lampadas = _lampadas(q)
-        if lampadas < POUCAS_LAMPADAS or vistos & set(q["pixels"]):
+        poucas = lampadas < POUCAS_LAMPADAS
+        if (poucas and not q.get("incompleto")) or vistos & set(q["pixels"]):
             continue
         vistos |= set(q["pixels"])
         saida.append(
@@ -127,6 +128,7 @@ def areas_para_vistoria(quedas: list[dict], observar: list[dict]) -> list[dict]:
                 "quadros": [[round(x, 5) for x in imagens.area([p], 0)] for p in q["pixels"]],
                 "queda_pct": round(q["queda_pct"]),
                 "lampadas": lampadas,
+                "incompleto": poucas,
                 "recente": q.get("persistente") is False,
             }
         )
@@ -151,8 +153,8 @@ def texto_do_chamado(queda: dict, postes: list[dict], ate: datetime) -> str:
         f"Imagens noturnas de satélite (NOAA) até {ate:%d/%m/%Y} mostram queda de cerca de "
         f"{queda['queda_pct']:.0f}% no brilho em relação {base}. "
         f"Centro da área: {queda['lat']:.5f}, {queda['lon']:.5f} ({tamanho}). "
-        f"Há {len(postes)} postes ({lampadas} lâmpadas) no trecho, marcados na imagem anexa. "
-        "Verificar lâmpadas apagadas, falta de energia no circuito e árvores encobrindo a luz."
+        + (f"Há {len(postes)} postes ({lampadas} lâmpadas) no trecho, marcados na imagem anexa. " if postes else "")
+        + "Verificar lâmpadas apagadas, falta de energia no circuito e árvores encobrindo a luz."
     )
 
 
@@ -162,12 +164,18 @@ def corpo_da_issue(codigo: str, queda: dict, postes: list[dict], ate: datetime, 
     canal = f"[{nome}]({portal})" if portal else nome
     lampadas = sum(p["lampadas"] or 1 for p in postes)
     aviso = ""
-    if lampadas < POUCAS_LAMPADAS:
+    suspeitos = f"um ou mais dos {len(postes)} postes marcados" if postes else "um ou mais postes da área"
+    if lampadas < POUCAS_LAMPADAS and queda.get("incompleto"):
+        aviso = (
+            "\n**Atenção:** a base da ANEEL não mostra todos os postes desta região, então pode haver postes que "
+            "não aparecem na imagem.\n"
+        )
+    elif lampadas < POUCAS_LAMPADAS:
         aviso = (
             f"\n**Atenção:** há só {lampadas} lâmpadas públicas aqui. A queda pode vir de iluminação particular "
             "(obra, comércio, propriedade). Confirme no local antes de registrar.\n"
         )
-    return f"""**Suspeita, ainda não confirmada.** O satélite enxerga a área, não cada poste: um ou mais dos {len(postes)} postes marcados podem estar apagados.
+    return f"""**Suspeita, ainda não confirmada.** O satélite enxerga a área, não cada poste: {suspeitos} podem estar apagados.
 {aviso}
 [Abrir o local no mapa](https://www.google.com/maps/search/?api=1&query={lat},{lon})
 

@@ -3,6 +3,7 @@
 // Os registros ficam só neste aparelho (localStorage). Nada é enviado a servidor algum.
 const GRAUS = 0.02; // lado do bloco de postes; o mesmo valor está em app/exportar_ronda.py
 const ZOOM_POSTES = 16;
+const ZOOM_MARCAR = 17; // abaixo disso, o toque é impreciso demais
 const AREAS = 'https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/alertas/areas.json';
 const PORTAL = 'https://brasilia.cidadeiluminada.com.br';
 const CHAVE = 'ronda-registros';
@@ -29,6 +30,7 @@ let registros = ler();
 const camadaAreas = L.layerGroup().addTo(mapa);
 const camadaPostes = L.layerGroup().addTo(mapa);
 const camadaRegistros = L.layerGroup().addTo(mapa);
+const marcaNova = L.layerGroup().addTo(mapa);
 
 function ler() {
   try {
@@ -64,6 +66,11 @@ function abrirPainel(titulo, ...nos) {
   $('conteudo').replaceChildren(...nos);
   $('painel').hidden = false;
   $('painel').scrollTop = 0;
+}
+
+function fecharPainel() {
+  $('painel').hidden = true;
+  marcaNova.clearLayers();
 }
 
 // ---------- Postes ----------
@@ -115,6 +122,7 @@ async function desenharPostes() {
           weight: 1.5,
           fillColor: '#ffd60a',
           fillOpacity: 0.95,
+          bubblingMouseEvents: false,
         })
           .on('click', () => escolher(ponto, lista[i + 2]))
           .addTo(camadaPostes);
@@ -125,7 +133,18 @@ async function desenharPostes() {
   }
 }
 
+// `lampadas` vazio: ponto marcado pela pessoa, onde a base não mostra poste.
 function escolher(ponto, lampadas) {
+  marcaNova.clearLayers();
+  if (!lampadas)
+    L.circleMarker(ponto, {
+      radius: 12,
+      color: '#fff',
+      weight: 3,
+      fillColor: '#1c7ed6',
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(marcaNova);
   const [lat, lon] = ponto;
   const opcoes = criar('div', '', { className: 'opcoes' });
   for (const [tipo, nome] of Object.entries(PROBLEMAS)) {
@@ -135,19 +154,31 @@ function escolher(ponto, lampadas) {
         className: tipo === 'apagada' ? 'principal' : '',
         onclick: () => {
           registros = registros.filter((r) => r.lat !== lat || r.lon !== lon);
-          registros.push({ lat, lon, tipo, quando: new Date().toISOString(), protocolo: '' });
-          $('painel').hidden = true;
+          registros.push({
+            lat,
+            lon,
+            tipo,
+            marcado: !lampadas,
+            quando: new Date().toISOString(),
+            protocolo: '',
+          });
+          fecharPainel();
           gravar();
           avisar(`Registrado: ${nome.toLowerCase()}.`);
         },
       })
     );
   }
-  const texto =
-    lampadas > 1
-      ? `Poste com ${lampadas} lâmpadas. O que você viu?`
-      : 'O que você viu neste poste?';
-  abrirPainel('Registrar poste', criar('p', texto, { className: 'nota' }), opcoes);
+  let texto = 'O que você viu neste poste?';
+  if (lampadas > 1) texto = `Poste com ${lampadas} lâmpadas. O que você viu?`;
+  if (!lampadas)
+    texto =
+      'Este poste não está na nossa base. O ponto azul marca onde você tocou. O que você viu?';
+  abrirPainel(
+    lampadas ? 'Registrar poste' : 'Poste fora da base',
+    criar('p', texto, { className: 'nota' }),
+    opcoes
+  );
 }
 
 // ---------- Registros ----------
@@ -157,7 +188,7 @@ const quando = (r) =>
   new Date(r.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const mapaExterno = (lat, lon) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
 const texto = (r) =>
-  `${PROBLEMAS[r.tipo]}. Visto no local em ${quando(r)}. Posição do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
+  `${PROBLEMAS[r.tipo]}. Visto no local em ${quando(r)}. Posição ${r.marcado ? 'aproximada ' : ''}do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
 
 function desenharRegistros() {
   $('total').textContent = registros.length;
@@ -169,6 +200,7 @@ function desenharRegistros() {
       weight: 3,
       fillColor: r.protocolo ? '#2e9e5b' : '#e5342b',
       fillOpacity: 1,
+      bubblingMouseEvents: false,
     })
       .on('click', abrirRegistros)
       .addTo(camadaRegistros);
@@ -187,7 +219,10 @@ function abrirRegistros() {
   if (!registros.length) {
     abrirPainel(
       'Meus registros',
-      criar('p', 'Nenhum ainda. Toque em um poste do mapa para registrar.')
+      criar(
+        'p',
+        'Nenhum ainda. Toque em um poste do mapa para registrar. Se ele não aparecer, toque no lugar onde está.'
+      )
     );
     return;
   }
@@ -320,7 +355,7 @@ async function abrirAreas() {
     item.append(
       criar(
         'p',
-        `A ${km} km: queda de ${a.queda_pct}%, ${a.lampadas} lâmpadas.${a.recente ? ' Queda recente.' : ''}`
+        `A ${km} km: queda de ${a.queda_pct}%, ${a.incompleto ? 'postes fora da nossa base' : `${a.lampadas} lâmpadas`}.${a.recente ? ' Queda recente.' : ''}`
       ),
       linha
     );
@@ -330,7 +365,7 @@ async function abrirAreas() {
 }
 
 function irPara(ponto, zoom) {
-  $('painel').hidden = true;
+  fecharPainel();
   parar();
   mapa.setView(ponto, zoom);
 }
@@ -382,10 +417,17 @@ function seguir() {
 }
 
 $('seguir').onclick = seguir;
-$('fechar').onclick = () => ($('painel').hidden = true);
+$('fechar').onclick = fecharPainel;
 $('abrir-registros').onclick = abrirRegistros;
 $('abrir-areas').onclick = abrirAreas;
 mapa.on('dragstart', parar);
+mapa.on('click', ({ latlng }) => {
+  if (!$('painel').hidden) return fecharPainel();
+  if (mapa.getZoom() < ZOOM_MARCAR)
+    return avisar('Aproxime mais o mapa para marcar um poste que não aparece.');
+  parar();
+  escolher([+latlng.lat.toFixed(5), +latlng.lng.toFixed(5)], 0);
+});
 mapa.on('moveend', desenharPostes);
 desenharRegistros();
 desenharPostes();

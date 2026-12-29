@@ -175,3 +175,9 @@ def test_vistoria_exige_os_dois_satelites(monkeypatch, tmp_path):
     achados = [q["pixels"] for q in diario.em_observacao("1", camadas, satelites, j, dentro)]
     assert [f"{j.linha + 10},{j.coluna + 10}"] in achados
     assert [f"{j.linha + 20},{j.coluna + 20}"] not in achados
+
+
+def test_cadastro_incompleto_nao_descarta_o_plano_piloto():
+    assert diario.cadastro_incompleto("5300108", {"lat": -15.7718, "lon": -47.8858})
+    assert not diario.cadastro_incompleto("5300108", {"lat": -15.82, "lon": -48.10})
+    assert not diario.cadastro_incompleto("3550308", {"lat": -15.7718, "lon": -47.8858})
