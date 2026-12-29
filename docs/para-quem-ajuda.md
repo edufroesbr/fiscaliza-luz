@@ -58,11 +58,11 @@ Anote o endereço de cada uma. Se o código do poste aparecer ao tocar nele, cap
 
 ### 3. Vistoria à noite
 
-Visite os alertas abertos e as áreas para vistoria. Para cada lugar, anote data, hora, endereço e quantas lâmpadas estão apagadas. **Anote também quando estiver tudo aceso:** isso mostra onde o sistema erra. Comece pelos alertas 1 e 2; do 3 ao 8, o indício é mais fraco. Vá acompanhado e não pare o carro em local perigoso.
+Visite os alertas abertos e as áreas para vistoria. Para cada lugar, anote data, hora, endereço e quantas lâmpadas estão apagadas. **Anote também quando estiver tudo aceso:** isso mostra onde o sistema erra. Comece pelos alertas 1 e 2; do 3 ao 8, o indício é mais fraco. Depois, veja as [quedas antigas](piloto-brasilia.md#quedas-antigas-anteriores-à-seca-de-2026). Vá acompanhado e não pare o carro em local perigoso.
 
 ### 4. Pedido à CEB IPES
 
-Revise e envie o [pedido de dados e de integração](pedido-ceb-ipes.md). Guarde o número do protocolo. Quem assina é o titular do projeto.
+**Enviado em 29/12/2026 pelo Participa DF.** Não envie outro. O titular guarda o protocolo e acompanha a resposta. Texto de base: [pedido de dados e de integração](pedido-ceb-ipes.md).
 
 ### 5. Preço do Jilin-1
 

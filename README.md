@@ -2,7 +2,7 @@
 
 Analisa o brilho noturno de um município ou de uma área desenhada, compara meses, aponta locais com queda relevante e abre chamados de inspeção com os postes cadastrados na área.
 
-Quer ajudar? Veja o [guia para quem vai ajudar](docs/para-quem-ajuda.md).
+O que já foi feito e o que falta: [roadmap](docs/roadmap.md). Quer ajudar? Veja o [guia para quem vai ajudar](docs/para-quem-ajuda.md).
 
 ## Como rodar
 

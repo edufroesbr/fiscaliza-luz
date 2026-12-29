@@ -60,6 +60,42 @@ Conferência em 29/12/2026, na SEPN 505, Bloco A, com uma tela do Ilumina DF ali
 - **Segunda conferência, na SQS 111 (Asa Sul):** três telas alinhadas aos prédios oficiais do Geoportal, com raios de 65 a 77 m. O aplicativo mostra 59 marcações, cerca de 50 postes sem as repetições. A base da ANEEL traz 1 poste nesses círculos, e nenhum poste do aplicativo tem um da ANEEL a menos de 15 m.
 - São amostras de duas quadras, mas apontam na mesma direção. A camada "Poste" do Geoportal, de 2017, pode suprir a falta.
 
+### Cruzamento com os postes da Seduh-DF
+
+Em 29/12/2026, a Seduh-DF enviou o levantamento de postes feito a partir de fotos aéreas (2016 e 2023). **As posições não estão neste repositório:** o uso é interno até a autorização para publicar.
+
+- O levantamento separa iluminação de rede elétrica. São cerca de 299 mil postes de iluminação sem repetição.
+- **Precisão:** a distância mediana entre um poste da ANEEL e o mais próximo da Seduh é de 1,4 m.
+- **Faltam na ANEEL:** cerca de 128 mil postes de iluminação da Seduh não têm nenhum da ANEEL a até 10 m. Cerca de 34.800 estão na área central, onde a ANEEL tem 19.100.
+- **SQS 111:** dos cerca de 50 postes do Ilumina DF, 30 têm um da Seduh a até 15 m. Com a ANEEL, nenhum. Parte dos pares pode ser coincidência.
+- **Efeito na vistoria:** refeita com os dois cadastros, a lista passa de 54 para 63 áreas. As 9 novas tinham queda medida, mas eram descartadas por terem menos de 10 lâmpadas conhecidas. As 3 áreas do Plano Piloto sem poste suficiente passam a ter. Nenhum alerta novo.
+- **Limites:** quase tudo é de 2016, sem quantidade de lâmpadas nem código da CEB. Em 2023, muitos postes que tinham iluminação aparecem só como "rede elétrica".
+
+### Quedas antigas, anteriores à seca de 2026
+
+O alerta compara com os últimos 90 dias, e a vistoria, com a seca de 2026. Uma área apagada antes disso parece normal. Por isso, o brilho da seca de 2026 e o das 20 últimas passagens limpas foram comparados com as composições mensais que vão até junho de 2025, sempre em relação à média da cidade.
+
+| Queda mínima nos dois períodos | Áreas com 10 ou mais postes | Controle: áreas com aumento equivalente |
+| ------------------------------ | --------------------------- | --------------------------------------- |
+| 30%                            | 74                          | 83                                      |
+| 40%                            | 20                          | 26                                      |
+
+**O indício é fraco.** Há tantos aumentos quanto quedas, os satélites e o processamento das duas fontes são diferentes, e a troca por LED também parece queda. O segundo período aceita 5 pontos a menos. Os lugares abaixo têm a queda mais forte ou formam grupos de quadros vizinhos, e servem para priorizar a vistoria. Só uma das 74 áreas já estava na lista.
+
+| Região           | Centro             | Queda | Quadros vizinhos |
+| ---------------- | ------------------ | ----- | ---------------- |
+| Lago Norte       | -15,7000, -47,8292 | 54%   | 3                |
+| Gama             | -15,9500, -48,1667 | 50%   | 4                |
+| Jardim Botânico  | -15,8417, -47,7792 | 48%   | 6                |
+| Recanto das Emas | -15,9250, -48,1708 | 36%   | 4                |
+| Santa Maria      | -15,9750, -47,9750 | 49%   | 2                |
+| Santa Maria      | -16,0292, -47,9875 | 46%   | 2                |
+| Lago Sul         | -15,8667, -47,9042 | 45%   | 2                |
+| Lago Sul         | -15,8583, -47,9333 | 42%   | 1                |
+| Ponte Alta       | -15,9458, -48,0667 | 40%   | 1                |
+
+**Ponto cego encontrado:** 8 áreas iluminadas do Lago Sul, perto de -15,83, -47,82, não têm referência da seca. O alerta de 90 dias funciona ali, mas a regra de queda persistente e a lista de vistoria, não. Comparadas com o histórico mensal, nenhuma caiu 25% ou mais.
+
 ### Postes que o satélite pode não ver
 
 Luz sob viaduto, em túnel ou passagem subterrânea, sob marquise ou copa fechada chega pouco ou nada ao satélite. Nesses pontos, **a falta de alerta não significa que a luz funciona**: só a vistoria no local confirma.
@@ -157,6 +193,4 @@ A BDGD da Neoenergia Brasília (ANEEL, posição de 31/12/2025) traz 309.503 pon
 
 ## Próximas etapas
 
-1. Conferir em campo os primeiros alertas e registrar o resultado no status do chamado: `resolvido` ou `improcedente`.
-2. Comparar os alertas com o histórico de ocorrências da CEB IPES, quando chegar, e recalibrar a regra na seca.
-3. Testar o SDGSAT-1 (10 m) para localizar a rua dentro da área em alerta.
+Ver o [roadmap](roadmap.md).
