@@ -15,8 +15,7 @@ on:
       ]
 
 permissions:
-  contents: read
-  packages: write
+  contents: write # publica a imagem nas Releases
 
 concurrency:
   group: imagem
@@ -52,14 +51,21 @@ jobs:
         run: |
           mkdir -p .dados/diario
           python -c "import sqlite3; c = sqlite3.connect('.dados/iluminacao.db', isolation_level=None); c.execute('DELETE FROM chamados'); c.execute('VACUUM'); assert c.execute('SELECT count(*) FROM postes').fetchone()[0] > 100000"
-      - name: Construir, conferir e publicar
+      - name: Construir e conferir
         run: |
-          imagem=ghcr.io/${GITHUB_REPOSITORY,,}
           versao=prod-${GITHUB_SHA::7}
-          docker build -f implantacao/Dockerfile -t "$imagem:$versao" -t "$imagem:latest" .
-          docker run -d --name teste --read-only -v dados:/dados --tmpfs /tmp --cap-drop ALL "$imagem:$versao"
+          echo "versao=$versao" >> "$GITHUB_ENV"
+          docker build -f implantacao/Dockerfile -t "fiscaliza-luz:$versao" .
+          docker run -d --name teste --read-only -v dados:/dados --tmpfs /tmp --cap-drop ALL "fiscaliza-luz:$versao"
           sleep 8
           docker exec teste python -c "import urllib.request as u; [u.urlopen('http://127.0.0.1:8000' + p) for p in ('/ronda/', '/ronda/postes/indice.json', '/api/chamados', '/')]" || { docker logs teste; exit 1; }
-          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push -q "$imagem:$versao"
-          docker push -q "$imagem:latest"
+      - name: Publicar nas Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir saida
+          docker save "fiscaliza-luz:$versao" | gzip > saida/imagem.tar.gz
+          cp implantacao/docker-compose.yml saida/
+          echo "$versao" > saida/versao.txt
+          (cd saida && sha256sum imagem.tar.gz docker-compose.yml versao.txt > SHA256SUMS)
+          gh release create "$versao" saida/* --target "$GITHUB_SHA" --title "$versao" --notes "Imagem do servidor. Instalação: implantacao/README.md"

@@ -6,15 +6,15 @@
 # Nada é compilado no servidor e nenhum outro contêiner é reiniciado.
 set -eu
 
-VERSAO=${1:-latest}
+VERSAO=${1:-}
 REPO=edufroesbr/fiscaliza-luz
-IMAGEM=${IMAGEM:-ghcr.io/$REPO:$VERSAO}
+ORIGEM=https://github.com/$REPO/releases/${VERSAO:+download/$VERSAO}
+[ -n "$VERSAO" ] || ORIGEM="${ORIGEM}latest/download"
 DESTINO=${DESTINO:-/opt/fiscaliza-luz}
 CADDYFILE=${CADDYFILE:-/opt/lexflow/Caddyfile}
 CADDY=${CADDY:-lexflow_caddy}
 SITE=${SITE:-www.lexflow.tec.br}
 REDE=fiscaliza-luz-proxy
-export IMAGEM
 
 falhar() {
   echo "ERRO: $*" >&2
@@ -30,12 +30,23 @@ docker exec "$CADDY" caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&
   falhar "o Caddyfile atual já tem erro. Nada foi alterado."
 
 # 2. Contêiner
-echo "Baixando $IMAGEM"
-[ -n "${SEM_BAIXAR:-}" ] || docker pull -q "$IMAGEM" || falhar "não consegui baixar a imagem."
 mkdir -p "$DESTINO"
-if [ -z "${SEM_BAIXAR:-}" ]; then
-  curl -fsSL "https://raw.githubusercontent.com/$REPO/main/implantacao/docker-compose.yml" -o "$DESTINO/docker-compose.yml"
-fi
+[ "$(df -Pk "$DESTINO" | awk 'NR == 2 { print $4 }')" -gt 4000000 ] || falhar "é preciso ter 4 GB livres no disco."
+BAIXADO=$(mktemp -d "$DESTINO/baixado.XXXXXX")
+trap 'rm -rf "$BAIXADO"' EXIT
+echo "Baixando a imagem (cerca de 300 MB)"
+curl -fsSL "$ORIGEM/versao.txt" -o "$BAIXADO/versao.txt" || falhar "não achei a versão em $ORIGEM."
+VERSAO=$(cat "$BAIXADO/versao.txt")
+ORIGEM=https://github.com/$REPO/releases/download/$VERSAO
+for arquivo in SHA256SUMS docker-compose.yml imagem.tar.gz; do
+  curl -fsSL "$ORIGEM/$arquivo" -o "$BAIXADO/$arquivo" || falhar "não consegui baixar $arquivo."
+done
+(cd "$BAIXADO" && sha256sum -c --quiet SHA256SUMS) || falhar "o arquivo baixado está corrompido. Tente de novo."
+gunzip -c "$BAIXADO/imagem.tar.gz" | docker load -q >/dev/null
+export IMAGEM="fiscaliza-luz:$VERSAO"
+docker image inspect "$IMAGEM" >/dev/null 2>&1 || falhar "a imagem $IMAGEM não foi carregada."
+cp "$BAIXADO/docker-compose.yml" "$DESTINO/docker-compose.yml"
+echo "Versão: $VERSAO"
 docker network inspect "$REDE" >/dev/null 2>&1 || docker network create "$REDE" >/dev/null
 docker compose -p fiscaliza-luz -f "$DESTINO/docker-compose.yml" up -d
 

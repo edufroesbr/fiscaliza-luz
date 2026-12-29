@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/impla
 
 Para uma versão específica ou para voltar atrás: `sh /root/fiscaliza-luz.sh prod-<commit>`.
 
-- A imagem é construída no GitHub (`.github/workflows/imagem.yml`). O servidor só baixa.
+- A imagem é construída no GitHub (`.github/workflows/imagem.yml`) e publicada nas Releases. O servidor só baixa e confere a integridade.
 - O contêiner não publica portas, roda sem privilégios e tem limite de 768 MB de memória.
 - O instalador acrescenta uma rota ao Caddyfile do LexFlow, com cópia de segurança. Se o Caddy recusar, ele restaura o original.
 - Se o contêiner do Caddy for recriado ou o Caddyfile for substituído em uma atualização do LexFlow, rode o instalador de novo.
@@ -27,7 +27,7 @@ Para uma versão específica ou para voltar atrás: `sh /root/fiscaliza-luz.sh p
 
 ```bash
 docker network disconnect fiscaliza-luz-proxy lexflow_caddy
-docker compose -p fiscaliza-luz -f /opt/fiscaliza-luz/docker-compose.yml down
+docker rm -f fiscaliza-luz
 ```
 
 Depois, apague a rota do Caddyfile e recarregue o Caddy. Os dados ficam no volume `fiscaliza-luz_dados`.
