@@ -68,6 +68,7 @@ Em 29/12/2026, a Seduh-DF enviou o levantamento de postes feito a partir de foto
 - **Precisão:** a distância mediana entre um poste da ANEEL e o mais próximo da Seduh é de 1,4 m.
 - **Faltam na ANEEL:** cerca de 128 mil postes de iluminação da Seduh não têm nenhum da ANEEL a até 10 m. Cerca de 34.800 estão na área central, onde a ANEEL tem 19.100.
 - **SQS 111:** dos cerca de 50 postes do Ilumina DF, 30 têm um da Seduh a até 15 m. Com a ANEEL, nenhum. Parte dos pares pode ser coincidência.
+- **Plaquetas:** nas três telas da SQS 111, o poste selecionado mostra a plaqueta. Os três têm um poste da Seduh a 0,6, 3,1 e 4,0 m; na ANEEL, o mais próximo está a mais de 84 m. A posição da Seduh deve servir para achar o poste certo no Ilumina DF, mas são só três casos.
 - **Efeito na vistoria:** refeita com os dois cadastros, a lista passa de 54 para 63 áreas. As 9 novas tinham queda medida, mas eram descartadas por terem menos de 10 lâmpadas conhecidas. As 3 áreas do Plano Piloto sem poste suficiente passam a ter. Nenhum alerta novo.
 - **Limites:** quase tudo é de 2016, sem quantidade de lâmpadas nem código da CEB. Em 2023, muitos postes que tinham iluminação aparecem só como "rede elétrica".
 

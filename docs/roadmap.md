@@ -15,6 +15,7 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [x] Site no ar, na versão mais recente (`prod-6d04051`): <https://www.lexflow.tec.br/fiscaliza-luz/>
 - [x] Conferência por amostra com o Ilumina DF (SEPN 505 e SQS 111)
 - [x] Levantamento de postes da Seduh-DF recebido e cruzado com a ANEEL, só para análise interna
+- [x] Número da plaqueta na ronda, junto ao registro e ao texto do chamado
 - [x] Busca de quedas antigas, com o histórico mensal de 2024 e 2025
 
 ## Aguardando resposta
@@ -32,6 +33,8 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 
 - [ ] **Vistoriar à noite** os alertas 1 e 2 e as áreas com maior queda, anotando também onde está tudo aceso
 - [ ] Registrar o resultado em cada issue: **concluída** se havia falha, **não planejada** se não havia
+- [ ] Conferir mais 20 plaquetas à mão, em regiões diferentes, contra os postes da Seduh-DF
+- [ ] Atualizar o servidor, para a ronda passar a pedir a plaqueta
 
 ### Quando a Seduh-DF autorizar
 
@@ -62,7 +65,7 @@ Identificar o poste apagado, achar o código dele no Ilumina DF (a plaqueta) e r
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | 1. Achar a área com suspeita             | Feito, todo dia                                                                                |
 | 2. Confirmar o poste apagado no local    | Feito na ronda, por uma pessoa                                                                 |
-| 3. Ligar o poste ao código do Ilumina DF | Falta. Depende do cadastro da CEB IPES; até lá, só com a plaqueta anotada à mão                |
+| 3. Ligar o poste ao código do Ilumina DF | Em parte: a ronda guarda a plaqueta lida no local. O cadastro completo depende da CEB IPES     |
 | 4. Montar o pedido                       | Feito: texto pronto, com local e defeito                                                       |
 | 5. Enviar e receber o protocolo          | Manual. O envio automático depende de autorização e acesso técnico da CEB IPES, já solicitados |
 | 6. Acompanhar até o reparo               | Falta. Depende do mesmo acesso                                                                 |

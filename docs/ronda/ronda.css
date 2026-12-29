@@ -96,6 +96,24 @@ h1 {
   gap: 8px;
   margin-top: 12px;
 }
+.campo {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 0.95rem;
+}
+.campo input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #777;
+  border-radius: 10px;
+  color: #eee;
+  background: #111;
+  font: inherit;
+  font-size: 16px; /* menor que isso, o iPhone aproxima a tela */
+}
 .item {
   padding: 12px 0;
   border-top: 1px solid #3a3a3a;

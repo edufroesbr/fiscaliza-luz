@@ -174,6 +174,15 @@ function escolher(ponto, lampadas) {
       interactive: false,
     }).addTo(marcaNova);
   const [lat, lon] = ponto;
+  const plaqueta = criar('input', '', {
+    type: 'text',
+    inputMode: 'numeric',
+    maxLength: 12,
+    autocomplete: 'off',
+    value: registros.find((r) => r.lat === lat && r.lon === lon)?.plaqueta || '',
+  });
+  const campo = criar('label', 'Número da plaqueta (se conseguir ler)', { className: 'campo' });
+  campo.append(plaqueta);
   const opcoes = criar('div', '', { className: 'opcoes' });
   const tipos = Object.keys(PROBLEMAS);
   if (!lampadas) tipos.push(MAPEAR);
@@ -192,6 +201,7 @@ function escolher(ponto, lampadas) {
             marcado: !lampadas,
             quando: new Date().toISOString(),
             protocolo: '',
+            plaqueta: soPlaqueta(plaqueta.value),
           });
           fecharPainel();
           gravar();
@@ -217,6 +227,7 @@ function escolher(ponto, lampadas) {
           ),
         ]
       : []),
+    campo,
     opcoes
   );
 }
@@ -227,8 +238,9 @@ const lugar = (r) => `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}`;
 const quando = (r) =>
   new Date(r.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const mapaExterno = (lat, lon) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+const soPlaqueta = (v) => v.replace(/[^\da-z-]/gi, '').toUpperCase(); // o Ilumina DF mostra um * antes
 const texto = (r) =>
-  `${nomeDo(r.tipo)}. Visto no local em ${quando(r)}. Posição ${r.marcado ? 'aproximada ' : ''}do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
+  `${nomeDo(r.tipo)}.${r.plaqueta ? ` Plaqueta ${r.plaqueta}.` : ''} Visto no local em ${quando(r)}. Posição ${r.marcado ? 'aproximada ' : ''}do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
 
 function desenharRegistros() {
   $('total').textContent = registros.length;
@@ -291,6 +303,16 @@ function abrirRegistros() {
     linha.append(
       criar('button', 'Copiar texto', { type: 'button', onclick: () => copiar(texto(r)) }),
       criar('button', 'Ver', { type: 'button', onclick: () => irPara([r.lat, r.lon], 18) }),
+      criar('button', r.plaqueta ? 'Mudar plaqueta' : 'Anotar plaqueta', {
+        type: 'button',
+        onclick: () => {
+          const p = window.prompt('Número da plaqueta do poste:', r.plaqueta || '');
+          if (p === null) return;
+          r.plaqueta = soPlaqueta(p);
+          gravar();
+          abrirRegistros();
+        },
+      }),
       ...(r.tipo === MAPEAR
         ? []
         : [
@@ -315,8 +337,12 @@ function abrirRegistros() {
         },
       })
     );
+    const plaqueta = r.plaqueta ? ` Plaqueta ${r.plaqueta}.` : '';
     const protocolo = r.protocolo ? ` Protocolo ${r.protocolo}.` : '';
-    item.append(criar('p', `${nomeDo(r.tipo)}, ${quando(r)}. ${lugar(r)}.${protocolo}`), linha);
+    item.append(
+      criar('p', `${nomeDo(r.tipo)}, ${quando(r)}. ${lugar(r)}.${plaqueta}${protocolo}`),
+      linha
+    );
     return item;
   });
   abrirPainel('Meus registros', topo, nota, ...itens);
