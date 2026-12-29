@@ -21,20 +21,22 @@ São independentes: podem ser feitas ao mesmo tempo e em qualquer ordem.
 
 Satélite chinês com imagem noturna de 10 m, gratuita para quem se cadastra. **Dúvida principal: existe imagem noturna recente de Brasília?**
 
-1. Abra <https://www.sdgsat.ac.cn/register> e crie a conta. O titular do projeto deve usar os próprios dados e aceitar os termos ele mesmo.
-2. Leia os termos e anote: permite uso não acadêmico? Permite publicar resultados? Exige citação?
-3. Entre e abra **Data Access**. Preencha:
+1. Abra <https://www.sdgsat.ac.cn/> → **Login** → **User Registration**. O formulário pede usuário, senha, nome, e-mail (com código de verificação), telefone, instituição, endereço, país e área de pesquisa. O titular do projeto preenche com os próprios dados e aceita os termos ele mesmo.
+2. **Faça isto primeiro:** a liberação da conta pode levar vários dias. A cota inicial é de 20 imagens. Se ela não aparecer depois de alguns dias, escreva para `sdgsat1@cbas.ac.cn`.
+3. Leia os termos e anote: permite uso não acadêmico? Permite publicar resultados? Exige citação?
+4. Entre e abra **Data Access**. Preencha:
    - **Área:** latitude de -16,06 a -15,49; longitude de -48,29 a -47,30. Só o Plano Piloto: de -15,84 a -15,73 e de -47,94 a -47,85.
-   - **Sensor:** GLI (Glimmer Imager), o de luz noturna. Os outros, MSI e TIS, não servem aqui.
+   - **Sensor:** GIU (Glimmer), o de luz noturna. MII e TIS não servem aqui.
+   - **Nível (Product Grade):** L4A.
    - **Período:** junho a dezembro de 2026. Se não houver nada, amplie para 2025.
    - **Nuvens:** o mínimo possível.
-4. Anote todas as datas encontradas, mesmo as que não baixar.
-5. Baixe pelo menos duas noites limpas da mesma área, em meses diferentes. Com uma só, não há como comparar. Prefira o nível de processamento mais alto que já venha com coordenadas.
-6. Se a cota acabar, há pedido de cota em **Proposal Submission**. Texto sugerido: _"Civic project to detect public street lighting failures in Brasília, Brazil, by comparing SDGSAT-1 GLI night images over time. Study area: 16.06°S–15.49°S, 48.29°W–47.30°W."_
+5. Clique em **Search** e anote todas as datas encontradas, mesmo as que não baixar.
+6. Veja a prévia e baixe pelo menos duas noites limpas da mesma área, em meses diferentes. Com uma só, não há como comparar.
+7. Se a cota acabar, peça mais em **Proposal Submission**. Texto sugerido: _"Civic project to detect public street lighting failures in Brasília, Brazil, by comparing SDGSAT-1 GIU night images over time. Study area: 16.06°S–15.49°S, 48.29°W–47.30°W."_
 
 **Entregar:** a lista de datas, os termos de uso e os arquivos `.zip`, sem abrir nem renomear.
 
-Ajuda: [manual do usuário](https://sdgs.un.org/sites/default/files/2025-08/CBAS%20SDGSAT-1%20User%20Manual.pdf), em inglês. Os nomes dos menus podem ter mudado.
+Ajuda: [manual do usuário](https://sdgs.un.org/sites/default/files/2025-08/CBAS%20SDGSAT-1%20User%20Manual.pdf), em inglês, com telas de cada passo. Os nomes dos menus podem ter mudado.
 
 ### 2. Conferir os postes com o Ilumina DF
 
