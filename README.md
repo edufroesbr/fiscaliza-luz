@@ -2,6 +2,8 @@
 
 Analisa o brilho noturno de um município ou de uma área desenhada, compara meses, aponta locais com queda relevante e abre chamados de inspeção com os postes cadastrados na área.
 
+Quer ajudar? Veja o [guia para quem vai ajudar](docs/para-quem-ajuda.md).
+
 ## Como rodar
 
 Requer Python 3.11 ou mais novo.
