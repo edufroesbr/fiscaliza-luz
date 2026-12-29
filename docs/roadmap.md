@@ -2,7 +2,17 @@
 
 Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de estado.
 
-**Onde estamos:** a ferramenta está no ar e a análise roda todo dia. O projeto tem suspeitas, mas **nenhuma falha confirmada em campo**. Os dois próximos passos que mais importam são vistoriar as áreas e receber a autorização para publicar os postes da Seduh-DF.
+**Onde estamos:** a ferramenta está no ar e a análise roda todo dia. O projeto tem suspeitas, mas **nenhuma falha confirmada em campo**.
+
+## Próximos passos, por prioridade
+
+| Ordem | Passo                                                          | Por que vem agora                                                              | Quem faz                 |
+| ----- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------ |
+| 1     | Vistoriar à noite os alertas 2 e 1 e mais 8 áreas da lista     | Sem isso, não se sabe quantas suspeitas são reais                              | Equipe do projeto        |
+| 2     | Registrar na ronda o resultado da área, inclusive "tudo aceso" | Hoje a ronda só guarda defeito em poste; sem o acerto e o erro, não há medida  | Desenvolvimento          |
+| 3     | Pedir à CEB IPES a lista de plaquetas com posição              | Na SQS 311, nenhuma das 6 plaquetas consultadas tem poste nas bases do projeto | Coordenação do projeto   |
+| 4     | Obter a autorização da Seduh-DF e o levantamento de 2024       | Destrava cerca de 128 mil postes no mapa                                       | Coordenação e a Seduh-DF |
+| 5     | Apresentar o piloto ao GDF, já com o resultado das vistorias   | Um acerto confirmado vale mais que uma lista de suspeitas                      | Coordenação do projeto   |
 
 ## Feito
 
@@ -12,9 +22,10 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [x] Lista de áreas para vistoria, só com quedas vistas pelos dois satélites (54 áreas)
 - [x] 204.127 postes da base pública da ANEEL
 - [x] Ronda no celular, com registro de poste fora do mapa e aviso em viadutos e passagens cobertas
-- [x] Site no ar, na versão mais recente (`prod-6d04051`): <https://www.lexflow.tec.br/fiscaliza-luz/>
+- [x] Site no ar (última versão conferida no servidor: `prod-6d04051`): <https://www.lexflow.tec.br/fiscaliza-luz/>
 - [x] Conferência por amostra com o Ilumina DF (SEPN 505, SQS 111 e SQS 311)
-- [x] Levantamento de postes da Seduh-DF recebido e cruzado com a ANEEL, só para análise interna
+- [x] Levantamento de postes da Seduh-DF (2016 e 2023) recebido e cruzado com a ANEEL, só para análise interna
+- [x] Limite da base da Seduh-DF identificado: boa junto às ruas, falha no interior das quadras (amostra pequena)
 - [x] Número da plaqueta na ronda, junto ao registro e ao texto do chamado
 - [x] Busca de quedas antigas, com o histórico mensal de 2024 e 2025
 
@@ -34,11 +45,13 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [ ] **Vistoriar à noite** os alertas 1 e 2 e as áreas com maior queda, anotando também onde está tudo aceso
 - [ ] Registrar o resultado em cada issue: **concluída** se havia falha, **não planejada** se não havia
 - [ ] Conferir mais 20 plaquetas à mão, contra os postes da Seduh-DF, separando ruas e interior de quadras
-- [ ] Atualizar o servidor, para a ronda passar a pedir a plaqueta
+- [ ] Atualizar o servidor para `prod-aa40636`, para a ronda passar a pedir a plaqueta
+- [ ] Registrar na ronda o resultado da área vistoriada: "havia luz apagada" ou "tudo aceso"
+- [ ] Complementar o pedido à CEB IPES com o exemplo da SQS 311
 
 ### Quando a Seduh-DF autorizar
 
-- [ ] Importar os postes da Seduh-DF no alerta diário, na ronda e na imagem do servidor, com a fonte citada
+- [ ] Importar os postes da Seduh-DF, sem tratar o interior das quadras como completo, no alerta diário, na ronda e na imagem do servidor, com a fonte citada
 - [ ] Rever a regra do Plano Piloto que aceita queda sem poste cadastrado: com esses postes, ela deixa de ser necessária
 - [ ] Atualizar a lista pública de vistoria (de 54 para 63 áreas, nos dados de 29/12/2026)
 
