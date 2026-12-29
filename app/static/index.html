@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iluminação noturna por satélite</title>
+    <link rel="icon" href="data:," />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <aside>
+      <h1>Iluminação noturna</h1>
+      <nav>
+        <button type="button" data-aba="analise" aria-pressed="true">Análise</button>
+        <button type="button" data-aba="manutencao" aria-pressed="false">Chamados</button>
+      </nav>
+
+      <div id="analise">
+        <form id="form">
+          <label for="busca">Município</label>
+          <input
+            id="busca"
+            list="lista"
+            placeholder="Ex.: Goiânia - GO"
+            autocomplete="off"
+            disabled
+          />
+          <datalist id="lista"></datalist>
+          <div class="acoes">
+            <button type="button" id="desenhar" aria-pressed="false">Desenhar área</button>
+            <label class="botao" for="arquivo">Importar GeoJSON</label>
+            <input id="arquivo" type="file" accept=".geojson,.json" />
+          </div>
+          <div class="par">
+            <div>
+              <label for="mes">Mês analisado</label>
+              <select id="mes" disabled></select>
+            </div>
+            <div>
+              <label for="comparar">Comparar com</label>
+              <select id="comparar" disabled></select>
+            </div>
+            <div>
+              <label for="queda">Queda relevante</label>
+              <select id="queda">
+                <option value="20">20% ou mais</option>
+                <option value="30" selected>30% ou mais</option>
+                <option value="40">40% ou mais</option>
+                <option value="50">50% ou mais</option>
+              </select>
+            </div>
+          </div>
+        </form>
+
+        <p id="atraso" class="nota"></p>
+        <p id="estado" role="status">Carregando dados…</p>
+
+        <section id="resultado" hidden>
+          <h2 id="titulo"></h2>
+          <ul id="avisos"></ul>
+          <dl id="indicadores"></dl>
+
+          <h3>Área por faixa de brilho</h3>
+          <div id="faixas"></div>
+
+          <h3 id="titulo-serie">Evolução</h3>
+          <div id="serie"></div>
+
+          <h3>Locais para vistoria</h3>
+          <p class="nota" id="nota-pontos"></p>
+          <button type="button" id="abrir" class="principal"></button>
+          <ol id="pontos"></ol>
+          <button type="button" id="csv">Baixar locais (CSV)</button>
+        </section>
+      </div>
+
+      <div id="manutencao" hidden>
+        <h3>Postes</h3>
+        <p id="total-postes" class="nota"></p>
+        <div class="acoes unica">
+          <label class="botao" for="arquivo-postes">Importar postes (CSV ou GeoJSON)</label>
+          <input id="arquivo-postes" type="file" accept=".csv,.txt,.geojson,.json" />
+        </div>
+        <h3>Chamados</h3>
+        <label for="email">E-mail da concessionária</label>
+        <input id="email" type="email" placeholder="atendimento@exemplo.com.br" />
+        <p id="estado-chamados" role="status" class="nota"></p>
+        <ol id="chamados"></ol>
+        <a id="exportar" class="botao" href="api/chamados.csv" download>Baixar chamados (CSV)</a>
+      </div>
+
+      <details>
+        <summary>O que estes dados medem</summary>
+        <p>
+          Cada pixel tem cerca de 460 m. Ele soma toda a luz que sobe da área: postes, comércio,
+          indústria, estádios, veículos e queimadas. Não é possível ver um poste isolado nem separar
+          só a iluminação pública.
+        </p>
+        <p>
+          O sensor quase não enxerga luz azul. Trocar lâmpadas de sódio por LED pode aparecer como
+          queda de brilho mesmo quando a rua ficou mais clara.
+        </p>
+        <p>
+          O satélite passa por volta de 1h30. Parques, lagos e matas aparecem como vazios escuros.
+          Use os locais listados para priorizar vistorias, não como prova de falha.
+        </p>
+      </details>
+    </aside>
+
+    <main>
+      <div id="mapa"></div>
+      <div id="camadas" role="group" aria-label="Camada do mapa" hidden>
+        <button type="button" data-camada="atual"></button>
+        <button type="button" data-camada="antes"></button>
+        <button type="button" data-camada="variacao">Variação</button>
+      </div>
+      <div id="legenda" hidden></div>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="app.js"></script>
+  </body>
+</html>

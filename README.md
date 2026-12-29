@@ -1,0 +1,56 @@
+# Fiscaliza Luz
+
+Analisa o brilho noturno de um município ou de uma área desenhada, compara meses, aponta locais com queda relevante e abre chamados de inspeção com os postes cadastrados na área.
+
+## Como rodar
+
+Requer Python 3.11 ou mais novo.
+
+```bash
+git clone https://github.com/edufroesbr/fiscaliza-luz.git
+cd fiscaliza-luz
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app
+```
+
+Abra <http://127.0.0.1:8000>. Para os testes: `pip install -r requirements-dev.txt && python -m pytest`.
+
+A aplicação não tem login. Não a exponha na internet sem colocar autenticação na frente.
+
+## Uso
+
+1. **Análise:** escolha o município, o mês, o mês de comparação e a queda considerada relevante.
+2. **Chamados → Importar postes:** CSV com `codigo`, `latitude` e `longitude` (graus decimais, WGS 84) ou GeoJSON de pontos. Reimportar atualiza pelo código.
+3. **Análise → Abrir chamados:** cria um chamado por área com queda, com os postes dentro dela. Áreas com chamado em andamento não se repetem.
+4. **Clique em um poste** (mapa aproximado) para abrir chamado de um poste só: lâmpada apagada, árvore ou dano.
+5. **E-mail** abre a mensagem pronta no seu programa de e-mail. Nada é enviado sem você confirmar.
+
+### Piloto em Brasília
+
+A ANEEL publica a base geográfica da distribuidora (BDGD), que inclui os pontos de iluminação pública do Distrito Federal. Este comando baixa e importa os postes, com número de lâmpadas e potência (posição de 31/12/2025):
+
+```bash
+python -m app.importar_bdgd --brasilia
+```
+
+Serve para outras cidades: baixe a base da distribuidora em [dadosabertos-aneel.opendata.arcgis.com](https://dadosabertos-aneel.opendata.arcgis.com/search?tags=distribuicao) e passe o arquivo no lugar de `--brasilia`. A base é da distribuidora de energia, não da CEB IPES: a situação das lâmpadas pode estar desatualizada.
+
+O estudo de viabilidade do monitoramento diário está em [docs/piloto-brasilia.md](docs/piloto-brasilia.md), e o pedido de dados à concessionária, em [docs/pedido-ceb-ipes.md](docs/pedido-ceb-ipes.md).
+
+Postes e chamados ficam em `.dados/iluminacao.db` (SQLite; mude com `ILUMINACAO_DB`).
+
+## Limites dos dados
+
+- **Resolução de cerca de 460 m.** O satélite não enxerga um poste. Ele indica uma área, que pode ter dezenas ou centenas de postes. Uma lâmpada queimada ou uma árvore sobre um poste normalmente não altera o valor medido.
+- **Atraso.** O acervo aberto usado aqui termina em junho de 2025. Serve para diagnóstico e histórico, não para detectar falhas recentes. Há fonte diária disponível, ainda não integrada: veja o estudo do piloto.
+- **Toda a luz conta**, não só a pública: comércio, indústria, veículos, queimadas.
+- **LED:** o sensor quase não vê luz azul. A troca de sódio por LED pode parecer queda.
+- **Critério de queda:** pixel com pelo menos 5 nW/cm²/sr antes, 3 ou mais noites sem nuvem nos dois meses e queda acima do limite escolhido, descontada a queda geral da região. Os limites são convenções deste projeto.
+- Os limites municipais são de uma base antiga: 7 municípios recentes não constam e ilhas podem faltar.
+
+## Fontes
+
+- Radiância: composições mensais VIIRS DNB (NOAA/Earth Observation Group), acervo [Light Every Night](https://registry.opendata.aws/wb-light-every-night/), do Banco Mundial.
+- Municípios: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros). Limites: [tbrugz/geodata-br](https://github.com/tbrugz/geodata-br).
+- Mapa de ruas: OpenStreetMap.
