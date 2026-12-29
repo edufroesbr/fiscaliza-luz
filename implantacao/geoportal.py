@@ -56,15 +56,40 @@ def erro(r: dict) -> str:
     return "; ".join([str(e.get("message", "")), *map(str, e.get("details") or [])]) if e else ""
 
 
-def ler_acesso(arquivo: Path) -> tuple[str, str]:
+def liberar_simbolos():
+    """Em alguns terminais, "@" ou "#" apagam a linha digitada. Desliga isso. Devolve como desfazer."""
+    try:
+        import termios
+    except ImportError:
+        return lambda: None
+    entrada = sys.stdin.fileno()
+    antes = termios.tcgetattr(entrada)
+    novo = termios.tcgetattr(entrada)
+    for tecla in ("VKILL", "VWERASE", "VLNEXT", "VREPRINT"):
+        novo[6][getattr(termios, tecla)] = b"\0"
+    if novo[6][termios.VERASE] not in (b"\x7f", b"\x08"):
+        novo[6][termios.VERASE] = b"\x7f"
+    termios.tcsetattr(entrada, termios.TCSANOW, novo)
+    return lambda: termios.tcsetattr(entrada, termios.TCSANOW, antes)
+
+
+def ler_acesso(arquivo: Path, mostrar: bool = False) -> tuple[str, str]:
     if not arquivo.exists():
         if not sys.stdin.isatty():
             sys.exit("Rode em um terminal, para digitar usuário e senha.")
-        print("Login do Geoportal DF. A senha não aparece enquanto você digita e não fica gravada.")
+        aparece = "aparece na tela e é limpa ao apertar Enter" if mostrar else "não aparece enquanto você digita"
+        print(f"Login do Geoportal DF. A senha {aparece}. Ela não fica gravada.")
+        desfazer = liberar_simbolos()
         try:
-            usuario, senha = input("Usuário: ").strip(), getpass.getpass("Senha: ")
+            usuario = input("Usuário: ").strip()
+            senha = input("Senha: ") if mostrar else getpass.getpass("Senha: ")
         except (EOFError, KeyboardInterrupt):
             sys.exit("\nCancelado.")
+        finally:
+            desfazer()
+            if mostrar:
+                print("\033[H\033[2J\033[3J", end="", flush=True)
+        print(f"Senha recebida com {len(senha)} caracteres. Entrando no Geoportal.")
         if not usuario or not senha:
             sys.exit("Usuário e senha são obrigatórios.")
         return usuario, senha
@@ -157,10 +182,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--camada", help="baixa só esta camada, ex.: Pasta/Servico/MapServer/0")
     p.add_argument("--sem-login", action="store_true", help="usa só o que é público")
+    p.add_argument("--mostrar-senha", action="store_true", help="mostra a senha enquanto você digita")
     args = p.parse_args()
     chave = {}
     if not args.sem_login:
-        chave = {"token": entrar(*ler_acesso(PASTA / "geoportal.env"))}
+        chave = {"token": entrar(*ler_acesso(PASTA / "geoportal.env", args.mostrar_senha))}
         abridor.addheaders = [("Referer", SITE)]
         print("Login aceito.")
     if args.camada:

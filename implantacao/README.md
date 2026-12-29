@@ -33,6 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/impla
 
 A senha é enviada só ao Geoportal, não aparece na tela e não fica gravada. A lista do que a conta enxerga fica em `/opt/fiscaliza-luz/geoportal-camadas.txt`, e os postes, em um arquivo `.geojson.gz` na mesma pasta.
 
+Se a senha sumir ou for recusada ao digitar símbolos, acrescente `--mostrar-senha` ao fim do comando: ela aparece enquanto você digita, e a tela é limpa em seguida.
+
 Para não digitar toda vez, copie `geoportal.env.example` para `/opt/fiscaliza-luz/geoportal.env`, preencha e apague o arquivo ao terminar.
 
 ## Remover
