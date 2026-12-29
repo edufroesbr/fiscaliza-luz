@@ -11,10 +11,20 @@ Com base na Lei Federal nº 12.527/2011 e na Lei Distrital nº 4.990/2012, solic
 3. **Pontos com telegestão**: quais têm e se há registro de estado (aceso ou apagado) que possa ser consultado.
 4. **Canal para receber indicações de falha em lote**, por planilha, e-mail ou API, e o contato da área técnica responsável.
 5. **Autorização e credencial para registrar solicitações automaticamente** no sistema usado pelo Ilumina DF (Cidade Iluminada, da Exati), com a documentação da API: código do ponto, tipo de problema, texto, fotos e retorno do protocolo. Os termos de uso atuais do sistema não preveem esse acesso, por isso peço a autorização formal.
+6. **Autorização para comparar os postes exibidos no Ilumina DF com a base da ANEEL**, incluir no mapa do projeto os que faltarem e publicá-los, com citação da fonte. Se o item 1 for atendido com uso e publicação permitidos, esta autorização é dispensável.
 
 **Finalidade:** projeto-piloto que usa imagens noturnas de satélite para indicar áreas com queda de iluminação e priorizar inspeções. O histórico de ocorrências permite medir quantas falhas reais o método encontra e quantos alarmes falsos gera. Os resultados podem ser compartilhados com a CEB IPES.
 
 Já localizei os pontos de iluminação da base pública da ANEEL (BDGD da Neoenergia Brasília, posição de 31/12/2025). O pedido busca o cadastro da própria concessionária, mais atual.
+
+**Por que a base da ANEEL não basta.** Em conferência manual por amostra, em 29/12/2026:
+
+| Local                | Postes no Ilumina DF | Postes na base da ANEEL |
+| -------------------- | -------------------- | ----------------------- |
+| SEPN 505, Bloco A    | 20                   | 3                       |
+| SQS 111 (três telas) | cerca de 50          | 1                       |
+
+Sem o cadastro da CEB IPES, a população não consegue indicar com precisão o poste apagado no Plano Piloto. A ferramenta é gratuita e já está no ar: <https://www.lexflow.tec.br/fiscaliza-luz/>. Ela ajuda o cidadão a localizar a falha e a registrar o chamado no canal oficial da CEB IPES.
 
 Se parte dos dados tiver restrição, peço o envio da parte disponível e a indicação do fundamento legal para o restante. Coloco-me à disposição para uma reunião técnica.
 
