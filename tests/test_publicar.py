@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
-from app import fontes, imagens, publicar
+from app import exportar_ronda, fontes, imagens, publicar
 
 AGORA = datetime(2026, 12, 29, tzinfo=timezone.utc)
 
@@ -86,3 +86,9 @@ def test_area_sem_poste_so_entra_onde_o_cadastro_e_incompleto(monkeypatch):
     assert area["incompleto"] and area["recente"]
     corpo = publicar.corpo_da_issue("5300108", q | {"incompleto": True}, [], datetime(2026, 12, 1), ["a", "b"])
     assert "0 postes" not in corpo and "não mostra todos os postes" in corpo
+
+
+def test_cobertos_ignora_ponte_e_passarela_elevada():
+    anel = [[-47.9, -15.8], [-47.8, -15.8], [-47.9, -15.8]]
+    feicoes = [{"attributes": {"oea_tipo": t}, "geometry": {"rings": [anel]}} for t in ("VIADUTO", "PONTE", "PASSARELA")]
+    assert exportar_ronda.cobertos(feicoes) == [[-1580000, -4790000, -1580000, -4780000, -1580000, -4790000]]

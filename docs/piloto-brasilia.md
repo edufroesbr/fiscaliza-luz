@@ -57,7 +57,18 @@ Conferência em 29/12/2026, na SEPN 505, Bloco A, com uma tela do Ilumina DF ali
 - No Plano Piloto, 52% das lâmpadas estão somadas em pontos com 5 ou mais (até 134 em um só). No resto do DF, 3%. A causa provável é a rede subterrânea: a ANEEL registra o ponto de ligação do circuito, não cada poste.
 - **Efeito na ronda:** muitos postes do Plano Piloto não aparecem no mapa. Por isso, a ronda aceita marcar um poste tocando no lugar onde ele está.
 - **Efeito no satélite:** a contagem de lâmpadas por área fica deslocada ali, e uma queda real podia ser descartada por "não haver poste". O sistema deixou de fazer isso no Plano Piloto. Em 29/12/2026, a mudança acrescentou 3 áreas à lista de vistoria e nenhum alerta novo.
-- É uma amostra de um lugar só. A camada "Poste" do Geoportal, de 2017, pode suprir a falta.
+- **Segunda conferência, na SQS 111 (Asa Sul):** três telas alinhadas aos prédios oficiais do Geoportal, com raios de 65 a 77 m. O aplicativo mostra 59 marcações, cerca de 50 postes sem as repetições. A base da ANEEL traz 1 poste nesses círculos, e nenhum poste do aplicativo tem um da ANEEL a menos de 15 m.
+- São amostras de duas quadras, mas apontam na mesma direção. A camada "Poste" do Geoportal, de 2017, pode suprir a falta.
+
+### Postes que o satélite pode não ver
+
+Luz sob viaduto, em túnel ou passagem subterrânea, sob marquise ou copa fechada chega pouco ou nada ao satélite. Nesses pontos, **a falta de alerta não significa que a luz funciona**: só a vistoria no local confirma.
+
+- A camada pública do Geoportal traz 336 viadutos, túneis e passagens subterrâneas no DF. O próprio órgão avisa que ela é só de referência, sem precisão cartográfica.
+- Dentro desses contornos ou a até 8 m, a base da ANEEL tem 565 postes, com 1.423 lâmpadas (0,5% das ativas). O número real deve ser maior no Plano Piloto, porque faltam postes na base.
+- Alguns desses postes podem estar em cima do viaduto, e não embaixo. A base não diz qual é o caso.
+- **Exemplo:** na SQS 111, uma fileira dupla de luminárias do aplicativo cruza o Eixo W na mesma direção da passagem subterrânea que consta na camada oficial.
+- A ronda mostra um aviso ao tocar em um ponto a até 8 m desses locais. As issues de alerta trazem o mesmo limite.
 
 ### Satélites brasileiros e militares
 

@@ -194,6 +194,8 @@ def corpo_da_issue(codigo: str, queda: dict, postes: list[dict], ate: datetime, 
 {texto_do_chamado(queda, postes, ate)}
 ```
 
+**Limite do satélite:** luz sob viaduto, em túnel ou passagem subterrânea, sob marquise ou copa fechada pode não aparecer na medição. Confira também esses pontos ao passar pela área.
+
 Ao terminar, feche como **concluída** se a falha existia. Se não havia falha, feche como **não planejada**.
 
 <!-- pixels: {"; ".join(queda["pixels"])} -->

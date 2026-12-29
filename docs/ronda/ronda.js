@@ -23,7 +23,7 @@ const mapa = L.map('mapa', { preferCanvas: true, zoomControl: false }).setView(
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 20,
   maxNativeZoom: 19,
-  attribution: '© OpenStreetMap | Postes: ANEEL | Brilho: NOAA',
+  attribution: '© OpenStreetMap | Postes: ANEEL | Viadutos: Seduh-DF | Brilho: NOAA',
 }).addTo(mapa);
 
 let registros = ler();
@@ -91,6 +91,32 @@ function carregarBloco(nome) {
     blocos.set(nome, pedido);
   }
   return blocos.get(nome);
+}
+
+// Contornos de viadutos, túneis e passagens subterrâneas: [lat, lon, lat, lon, ...] em 1e-5 grau.
+const MARGEM = 8; // metros; os contornos oficiais são aproximados
+let cobertos = [];
+fetch('postes/cobertos.json')
+  .then((r) => (r.ok ? r.json() : []))
+  .then((lista) => (cobertos = lista))
+  .catch(() => {});
+
+function estaCoberto([lat, lon]) {
+  const kx = 1.1132 * Math.cos((lat * Math.PI) / 180); // metros por 1e-5 grau
+  const ky = 1.1065;
+  return cobertos.some((anel) => {
+    let dentro = false;
+    for (let i = 0; i + 3 < anel.length; i += 2) {
+      const [ay, ax, by, bx] = [0, 1, 2, 3].map((k) =>
+        k % 2 ? (anel[i + k] - lon * 1e5) * kx : (anel[i + k] - lat * 1e5) * ky
+      );
+      const [dx, dy] = [bx - ax, by - ay];
+      const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(ax + t * dx, ay + t * dy) <= MARGEM) return true;
+      if (ay > 0 !== by > 0 && ax - (ay * dx) / dy > 0) dentro = !dentro;
+    }
+    return dentro;
+  });
 }
 
 let vez = 0;
@@ -177,6 +203,15 @@ function escolher(ponto, lampadas) {
   abrirPainel(
     lampadas ? 'Registrar poste' : 'Poste fora da base',
     criar('p', texto, { className: 'nota' }),
+    ...(estaCoberto(ponto)
+      ? [
+          criar(
+            'p',
+            'Junto a viaduto, túnel ou passagem subterrânea: o satélite pode não ver esta luz. Aqui, só a vistoria no local confirma a falha.',
+            { className: 'nota alerta' }
+          ),
+        ]
+      : []),
     opcoes
   );
 }
@@ -336,7 +371,7 @@ async function abrirAreas() {
   lista.sort((a, b) => a.km - b.km);
   const nota = criar(
     'p',
-    `Locais que perderam brilho no satélite até ${new Date(`${dados.ate}Z`).toLocaleDateString('pt-BR')}, dos mais próximos aos mais distantes. São indícios: muitos podem não ter falha.`,
+    `Locais que perderam brilho no satélite até ${new Date(`${dados.ate}Z`).toLocaleDateString('pt-BR')}, dos mais próximos aos mais distantes. São indícios: muitos podem não ter falha. E o satélite não vê toda falha: luz sob viaduto, em passagem subterrânea, sob marquise ou copa fechada pode apagar sem aparecer aqui.`,
     { className: 'nota' }
   );
   const itens = lista.slice(0, 30).map((a) => {

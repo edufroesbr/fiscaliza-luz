@@ -112,6 +112,11 @@ h1 {
   flex-wrap: wrap;
   gap: 8px;
 }
+.alerta {
+  padding-left: 10px;
+  border-left: 3px solid #ffd60a;
+  color: #eee;
+}
 [hidden] {
   display: none !important;
 }
