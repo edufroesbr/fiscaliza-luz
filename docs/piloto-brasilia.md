@@ -1,14 +1,36 @@
 # Piloto em Brasília: viabilidade do monitoramento diário
 
-Medições de dezembro de 2026, com imagens reais da seca de 2025 (junho a setembro).
+Medições de dezembro de 2026, com imagens reais.
 
 ## Conclusão
 
 O monitoramento diário é viável para **quadras, vias ou circuitos apagados**. Não é viável para **uma lâmpada isolada** com os satélites gratuitos diários.
 
-## O que foi medido
+## Regra em uso no alerta diário
 
-Foram 161 passagens dos satélites Suomi NPP (junho a setembro) e NOAA-20 (julho e agosto) sobre o Distrito Federal.
+Calibrada com 186 passagens reais do NOAA-20 e do NOAA-21 sobre o DF, de 30/09 a 29/12/2026 (estação chuvosa). Dessas, 61 tinham pelo menos 20% do DF sem nuvem e foram usadas. Cada local teve cerca de 44 passagens limpas em 90 dias.
+
+Um local entra em alerta quando uma destas condições ocorre, em relação às passagens limpas anteriores (no mínimo 8):
+
+| Últimas passagens limpas | Queda na mediana | Todas elas com queda de ao menos | Alarme sem falha conhecida | Quedas de 50% detectadas | Quedas de 70% detectadas |
+| ------------------------ | ---------------- | -------------------------------- | -------------------------- | ------------------------ | ------------------------ |
+| 3                        | 50%              | 25%                              | 0,03% dos pixels           | 50%                      | 100%                     |
+| 5                        | 30%              | 15%                              | 0,09% dos pixels           | 97%                      | 100%                     |
+
+Uma queda real de 30% é detectada em 39% dos casos com 5 passagens. As quedas foram simuladas sobre dados reais.
+
+Na verificação de 29/12/2026, 5 locais entraram em alerta, entre cerca de 5.150 pixels iluminados. Três não tinham poste cadastrado e são ignorados quando a base de postes está importada. Restaram 2, ainda não conferidos em campo:
+
+| Local              | Queda | Lâmpadas no pixel |
+| ------------------ | ----- | ----------------- |
+| -16,0125, -48,0125 | 34%   | 89                |
+| -16,0083, -48,0875 | 76%   | 4                 |
+
+As coordenadas com correção de relevo reduziram a oscilação de uma noite para outra de 23% (estudo abaixo) para 14%.
+
+## O que foi medido no estudo inicial
+
+Na seca de 2025, foram 161 passagens dos satélites Suomi NPP (junho a setembro) e NOAA-20 (julho e agosto) sobre o Distrito Federal.
 
 | Medida                                                            | Resultado                    |
 | ----------------------------------------------------------------- | ---------------------------- |
@@ -61,10 +83,8 @@ Nenhum deles é "tempo real" no sentido de vídeo contínuo: o melhor caso gratu
 
 A BDGD da Neoenergia Brasília (ANEEL, posição de 31/12/2025) traz 309.503 pontos de iluminação pública, dos quais 266.359 ativos, praticamente todos ligados a um poste com coordenadas. O Geoportal do DF não respondeu a partir do ambiente de teste, então pode haver outra camada lá.
 
-## Desenho proposto
+## Próximas etapas
 
-1. Toda noite, baixar NOAA-20 e NOAA-21, descartar nuvens e alinhar a imagem.
-2. Comparar as últimas passagens limpas de cada pixel com o seu histórico, descontando a variação da cidade.
-3. Queda forte (50% ou mais) gera alerta em poucas noites; queda de 30% exige cerca de 10 passagens.
-4. O alerta lista os postes do pixel. Relatos de moradores ou uma ronda confirmam qual falhou.
-5. O chamado segue para a CEB IPES depois da confirmação.
+1. Conferir em campo os primeiros alertas e registrar o resultado no status do chamado: `resolvido` ou `improcedente`.
+2. Comparar os alertas com o histórico de ocorrências da CEB IPES, quando chegar, e recalibrar a regra na seca.
+3. Testar o SDGSAT-1 (10 m) para localizar a rua dentro da área em alerta.

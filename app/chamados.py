@@ -14,7 +14,7 @@ from .fontes import NORTE, OESTE, RES
 
 BANCO = Path(os.environ.get("ILUMINACAO_DB", Path(__file__).resolve().parent.parent / ".dados" / "iluminacao.db"))
 
-STATUS = ("aberto", "enviado", "em inspeção", "resolvido", "improcedente")
+STATUS = ("a confirmar", "aberto", "enviado", "em inspeção", "resolvido", "improcedente")
 MAX_POR_VERIFICACAO = 30
 ENCERRADOS = ("resolvido", "improcedente")
 MOTIVOS = {
@@ -153,6 +153,17 @@ def listar_postes(oeste: float, sul: float, leste: float, norte: float, maximo: 
     return {"postes": [dict(r) for r in linhas[:maximo]], "incompleto": len(linhas) > maximo, "total": total}
 
 
+def pixels_com_poste(oeste: float, sul: float, leste: float, norte: float) -> set[str]:
+    with conectar() as con:
+        return {
+            r["pixel"]
+            for r in con.execute(
+                "SELECT DISTINCT pixel FROM postes WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
+                (sul, norte, oeste, leste),
+            )
+        }
+
+
 # ---------- Chamados ----------
 
 
@@ -165,19 +176,20 @@ def _para_dict(r: sqlite3.Row) -> dict:
     return d
 
 
-def _inserir(con, motivo, regiao, lat, lon, postes, pixels, medicao) -> int:
+def _inserir(con, motivo, regiao, lat, lon, postes, pixels, medicao, status="aberto") -> int:
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return con.execute(
         "INSERT INTO chamados (criado, atualizado, status, motivo, regiao, lat, lon, postes, pixels, medicao) "
-        "VALUES (?, ?, 'aberto', ?, ?, ?, ?, ?, ?, ?)",
-        (agora, agora, motivo, regiao, lat, lon, json.dumps(postes), json.dumps(pixels),
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (agora, agora, status, motivo, regiao, lat, lon, json.dumps(postes), json.dumps(pixels),
          json.dumps(medicao) if medicao else None),
     ).lastrowid
 
 
-def abrir_por_satelite(regiao: str, mes: str, comparado: str, quedas: list[dict]) -> dict:
+def abrir_por_satelite(regiao: str, origem: dict, quedas: list[dict], status: str = "aberto") -> dict:
     """Um chamado por área com queda, das maiores para as menores.
 
+    `origem` descreve a comparação e fica guardada na medição do chamado.
     Pula áreas que já têm chamado de satélite em andamento. O teto por verificação evita
     despejar centenas de chamados de uma vez; uma nova verificação abre os restantes.
     """
@@ -199,10 +211,10 @@ def abrir_por_satelite(regiao: str, mes: str, comparado: str, quedas: list[dict]
             postes = []
             for p in q["pixels"]:
                 postes += [r["codigo"] for r in con.execute("SELECT codigo FROM postes WHERE pixel = ? ORDER BY codigo", (p,))]
-            medicao = {"mes": mes, "comparado": comparado} | {
+            medicao = origem | {
                 k: q[k] for k in ("queda_pct", "radiancia", "referencia", "km2")
             }
-            _inserir(con, "satelite", regiao, q["lat"], q["lon"], postes, q["pixels"], medicao)
+            _inserir(con, "satelite", regiao, q["lat"], q["lon"], postes, q["pixels"], medicao, status)
             novos += 1
     return {"abertos": novos, "repetidos": repetidos, "restantes": restantes}
 
@@ -246,11 +258,12 @@ def exportar_csv() -> str:
     saida = io.StringIO()
     w = csv.writer(saida)
     w.writerow(["numero", "aberto_em", "atualizado_em", "status", "motivo", "regiao", "latitude", "longitude",
-                "queda_pct", "mes", "comparado_com", "area_km2", "postes"])
+                "queda_pct", "medido_em", "comparado_com", "area_km2", "postes"])
     for c in listar():
         m = c["medicao"] or {}
         w.writerow([seguro(v) for v in (
             c["id"], c["criado"], c["atualizado"], c["status"], c["descricao"], c["regiao"], c["lat"], c["lon"],
-            round(m["queda_pct"], 1) if m else "", m.get("mes", ""), m.get("comparado", ""),
+            round(m["queda_pct"], 1) if m else "", m.get("mes") or m.get("ate", ""),
+            m.get("comparado") or ("90 dias anteriores" if m else ""),
             round(m["km2"], 3) if m else "", " | ".join(c["postes"]))])
     return "\ufeff" + saida.getvalue()

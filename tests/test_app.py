@@ -182,7 +182,7 @@ def test_teto_por_verificacao_nao_esconde_as_demais(cliente):
         {"pixels": [f"{i},0"], "lat": 0, "lon": 0, "queda_pct": 50, "radiancia": 1, "referencia": 2, "km2": 0.2}
         for i in range(40)
     ]
-    args = ("Teste", "2025-06", "2024-06", q)
+    args = ("Teste", {"mes": "2025-06", "comparado": "2024-06"}, q)
     assert chamados.abrir_por_satelite(*args) == {"abertos": 30, "repetidos": 0, "restantes": 10}
     assert chamados.abrir_por_satelite(*args) == {"abertos": 10, "repetidos": 30, "restantes": 0}
 

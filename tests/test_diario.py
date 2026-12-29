@@ -1,0 +1,115 @@
+from datetime import date, datetime, timedelta
+
+import numpy as np
+import pytest
+
+from app import chamados, diario, fontes, noaa
+
+J = fontes.Janela.de_limites(-47.95, -15.85, -47.85, -15.75)
+DENTRO = np.ones((J.altura, J.largura), bool)
+
+
+def noites(n=30, seed=0):
+    """Cidade estável, com luar, oscilação geral, ruído e nuvens."""
+    r = np.random.default_rng(seed)
+    base = np.full(DENTRO.shape, 40.0)
+    base[:6] = 0.5  # área escura, usada para medir o luar
+    pilha = np.array(
+        [
+            base * r.uniform(0.9, 1.1) * r.normal(1, 0.08, base.shape) + r.uniform(0, 5)
+            for _ in range(n)
+        ],
+        "float32",
+    )
+    pilha[r.random(pilha.shape) < 0.2] = np.nan
+    return pilha
+
+
+def test_cidade_estavel_nao_gera_alerta():
+    assert not diario.detectar(noites(), DENTRO)["queda"].any()
+
+
+def test_quadra_apagada_gera_alerta_so_nela():
+    pilha = noites()
+    pilha[-10:, 12:14, 12:14] = (pilha[-10:, 12:14, 12:14]) * 0.4
+    queda = diario.detectar(pilha, DENTRO)["queda"]
+    assert queda[12:14, 12:14].all() and queda.sum() == 4
+
+
+def test_uma_noite_ruim_nao_basta():
+    pilha = noites()
+    pilha[-1, 12:14, 12:14] = 0
+    assert not diario.detectar(pilha, DENTRO)["queda"].any()
+
+
+def test_historico_curto_nao_alerta():
+    pilha = noites(9)
+    pilha[-3:, 12, 12] = 0
+    assert not diario.detectar(pilha, DENTRO)["queda"].any()
+    assert not diario.detectar(np.empty((0, *DENTRO.shape), "float32"), DENTRO)["queda"].any()
+
+
+def test_reamostrar_poe_o_valor_no_pixel_certo():
+    y, x = 10, 7
+    lat = J.norte - (np.arange(J.altura) + 0.5) * fontes.RES
+    lon = J.oeste + (np.arange(J.largura) + 0.5) * fontes.RES
+    lons, lats = np.meshgrid(lon, lat)
+    v = np.zeros(lats.shape)
+    v[y, x] = 9
+    grade = noaa.reamostrar(lats.ravel(), lons.ravel(), v.ravel(), J)
+    assert grade[y, x] == pytest.approx(9) and np.nansum(grade) == pytest.approx(9)
+    longe = noaa.reamostrar(lats.ravel() + 1, lons.ravel(), v.ravel(), J)
+    assert np.isnan(longe).all()
+
+
+def test_verificar_abre_chamado_a_confirmar(monkeypatch, tmp_path):
+    monkeypatch.setattr(chamados, "BANCO", tmp_path / "t.db")
+    monkeypatch.setattr(diario, "_regiao", lambda c: (J, DENTRO))
+    destino = diario.pasta("1")
+    destino.mkdir(parents=True)
+    pilha = noites()
+    pilha[-10:, 12:14, 12:14] *= 0.3
+    for n, camada in enumerate(pilha):
+        quando = datetime(2026, 10, 1, 4, 30) + timedelta(days=n)
+        np.savez(destino / f"{quando:%Y%m%dT%H%M%S}_n20.npz", radiancia=camada)
+    assert diario.verificar("1", "Teste", abrir=False)["locais"] == 1
+    assert chamados.listar() == []
+    assert diario.verificar("1", "Teste")["abertos"] == 1
+    assert diario.verificar("1", "Teste")["repetidos"] == 1
+    (c,) = chamados.listar()
+    assert c["status"] == "a confirmar"
+    assert c["medicao"]["tipo"] == "diario" and c["medicao"]["ate"] == "2026-10-30"
+    assert "90 dias anteriores" in chamados.exportar_csv()
+
+
+def test_ignora_queda_onde_nao_ha_poste(monkeypatch, tmp_path):
+    monkeypatch.setattr(chamados, "BANCO", tmp_path / "t.db")
+    monkeypatch.setattr(diario, "_regiao", lambda c: (J, DENTRO))
+    pilha = noites()
+    pilha[-10:, 12, 12] *= 0.3
+    pilha[-10:, 18, 18] *= 0.3
+    datas = [datetime(2026, 10, 1) + timedelta(days=n) for n in range(len(pilha))]
+    monkeypatch.setattr(diario, "carregar", lambda *a: (datas, pilha))
+    assert diario.verificar("1", "Teste", abrir=False)["locais"] == 2
+    lat, lon = J.norte - 12.5 * fontes.RES, J.oeste + 12.5 * fontes.RES
+    chamados.gravar_postes([("P1", lat, lon, 1, 100.0)])
+    r = diario.verificar("1", "Teste")
+    assert (r["locais"], r["sem_poste"], r["abertos"]) == (1, 1, 1)
+    assert chamados.listar()[0]["postes"] == ["P1"]
+
+
+def test_coleta_so_marca_a_noite_quando_esta_completa(monkeypatch, tmp_path):
+    p = noaa.Passagem("n20", datetime(2026, 10, 1, 4, 30), np.zeros(DENTRO.shape, "float32"), 100)
+    for resposta, marcada in ((([p], True), True), (([], False), False)):
+        monkeypatch.setattr(noaa, "passagens_da_noite", lambda *a, r=resposta: r)
+        pasta = tmp_path / str(marcada)
+        pasta.mkdir()
+        assert diario._coletar("n20", date(2026, 10, 1), J, pasta) is None
+        assert (pasta / "2026-10-01_n20.ok").exists() == marcada
+
+
+def test_contorno_do_granulo():
+    granulo = np.array([[-60, -10], [-35, -12], [-37, -17], [-62, -15]], "float64")
+    assert noaa.toca_contorno(granulo, J)
+    assert not noaa.toca_contorno(granulo + [0, 10], J)
+    assert not noaa.toca_contorno(granulo + [40, 0], J)

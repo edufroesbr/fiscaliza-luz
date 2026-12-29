@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import analise, chamados, fontes
+from . import analise, chamados, diario, fontes
 
 app = FastAPI(title="Iluminação noturna por satélite")
 leitores = ThreadPoolExecutor(max_workers=8)
@@ -244,7 +244,27 @@ def verificar(p: PedidoVerificacao):
     antes, noites_antes = futuro_antes.result()
     sel = analise.perdas(rad, antes, dentro, noites, noites_antes, p.queda_min)
     quedas = analise.pontos_de_atencao("perda", sel, rad, antes, analise.areas_km2(j), j, maximo=None)
-    return chamados.abrir_por_satelite(p.regiao, p.mes, p.comparar, quedas)
+    return chamados.abrir_por_satelite(p.regiao, {"mes": p.mes, "comparado": p.comparar}, quedas)
+
+
+def _municipio(codigo: str) -> dict:
+    m = next((m for m in fontes.municipios() if m["id"] == codigo), None)
+    if m is None:
+        raise HTTPException(404, "Município não encontrado.")
+    return m
+
+
+@app.get("/api/diario/{codigo}")
+def situacao_diario(codigo: str):
+    _municipio(codigo)
+    return diario.situacao(codigo)
+
+
+@app.post("/api/diario/{codigo}")
+def verificar_diario(codigo: str):
+    """Baixa as noites que faltam e abre chamados a confirmar, em segundo plano."""
+    m = _municipio(codigo)
+    return diario.iniciar(codigo, f"{m['nome']} - {m['uf']}")
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")

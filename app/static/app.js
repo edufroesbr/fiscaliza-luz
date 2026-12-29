@@ -14,6 +14,7 @@ const LIMITE_BRILHO = [0.5, 100]; // escala logarítmica
 const LIMITE_VARIACAO = 20;
 
 let regiao = null; // { nome, geometria }
+let municipio = null; // preenchido só quando a região é um município da lista
 let dados = null;
 let grades = {};
 let camada = 'atual';
@@ -230,8 +231,10 @@ mapa.on('click', (e) => {
 
 // ---------- Escolha da região ----------
 
-function escolher(nome, geometria) {
+function escolher(nome, geometria, escolhido = null) {
   regiao = { nome, geometria };
+  municipio = escolhido;
+  acompanharDiario();
   contorno.clearLayers().addData({ type: 'Feature', properties: {}, geometry: geometria });
   mapa.fitBounds(contorno.getBounds(), { padding: [30, 30] });
   return analisar();
@@ -250,7 +253,7 @@ async function escolherMunicipio() {
       return;
     }
     history.replaceState(null, '', `#${m.id}`);
-    await escolher(`${m.nome} - ${m.uf}`, geometria);
+    await escolher(`${m.nome} - ${m.uf}`, geometria, m);
   } catch (e) {
     if (este === pedido) {
       estado(e.message, true);
@@ -611,7 +614,7 @@ function desenharSerie(pontos) {
 
 // ---------- Postes e chamados ----------
 
-const STATUS = ['aberto', 'enviado', 'em inspeção', 'resolvido', 'improcedente'];
+const STATUS = ['a confirmar', 'aberto', 'enviado', 'em inspeção', 'resolvido', 'improcedente'];
 const MOTIVOS = [
   ['apagada', 'Lâmpada apagada ou piscando'],
   ['arvore', 'Árvore encobrindo a luz'],
@@ -760,6 +763,14 @@ $('abrir').addEventListener('click', async () => {
   }
 });
 
+const data = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
+
+function descreverMedicao(m) {
+  return m.tipo === 'diario'
+    ? `queda de ${num(m.queda_pct, 0)}% nas últimas noites limpas até ${data(m.ate)}, em relação aos 90 dias anteriores`
+    : `queda de ${num(m.queda_pct, 0)}% de ${nomeMes(m.comparado)} a ${nomeMes(m.mes)}`;
+}
+
 function textoDoChamado(c) {
   const m = c.medicao;
   const listados = c.postes.slice(0, 20).join(', ');
@@ -770,8 +781,7 @@ function textoDoChamado(c) {
     c.regiao && `Região: ${c.regiao}`,
     `Local: ${c.lat}, ${c.lon}`,
     `Mapa: https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=17/${c.lat}/${c.lon}`,
-    m &&
-      `Medição: brilho ${num(m.queda_pct, 0)}% menor em ${nomeMes(m.mes)} do que em ${nomeMes(m.comparado)}, em área de ${num(m.km2)} km².`,
+    m && `Medição por satélite: ${descreverMedicao(m)}, em área de ${num(m.km2)} km².`,
     c.postes.length > 0 &&
       `Postes a verificar (${c.postes.length}): ${listados}${c.postes.length > 20 ? ' e outros, conforme planilha' : ''}`,
     m &&
@@ -783,7 +793,7 @@ function textoDoChamado(c) {
 
 async function carregarChamados() {
   const lista = await api('api/chamados');
-  const pendentes = lista.filter((c) => c.status === 'aberto').length;
+  const pendentes = lista.filter((c) => c.status === 'aberto' || c.status === 'a confirmar').length;
   document.querySelector('[data-aba=manutencao]').textContent =
     `Chamados${pendentes ? ` (${pendentes})` : ''}`;
   $('exportar').hidden = !lista.length;
@@ -797,7 +807,7 @@ async function carregarChamados() {
       const m = c.medicao;
       const detalhe = [
         c.regiao,
-        m && `queda de ${num(m.queda_pct, 0)}% de ${nomeMes(m.comparado)} a ${nomeMes(m.mes)}`,
+        m && descreverMedicao(m),
         !m
           ? `poste ${c.postes[0]}`
           : c.postes.length
@@ -857,11 +867,74 @@ async function carregarChamados() {
     })
   );
 }
+// ---------- Alerta diário ----------
+
+let relogioDiario = null;
+
+function mostrarDiario(d) {
+  const botao = $('verificar-diario');
+  botao.disabled = d.estado === 'executando';
+  $('estado-diario').textContent = {
+    nunca: () =>
+      `${regiao.nome}: ainda não verificado. A primeira vez lê 90 noites e pode levar vários minutos.`,
+    executando: () =>
+      d.total ? `Lendo as noites: ${d.feitas} de ${d.total}.` : 'Buscando as noites que faltam…',
+    erro: () => `Não foi possível verificar. ${d.mensagem}`,
+    pronto: () => {
+      const partes = [
+        `${regiao.nome}: verificado em ${new Date(d.quando).toLocaleString('pt-BR')}.`,
+      ];
+      if (!d.ultima_util) {
+        partes.push('Nenhuma noite limpa encontrada.');
+      } else {
+        partes.push(`Última noite aproveitada: ${data(d.ultima_util)}.`);
+        partes.push(
+          d.suficiente
+            ? `Locais com queda: ${d.locais}.` +
+                (d.sem_poste ? ` Ignorados por não terem poste cadastrado: ${d.sem_poste}.` : '')
+            : 'Ainda não há noites limpas suficientes para comparar.'
+        );
+      }
+      if (d.noites_com_erro) {
+        partes.push(`Noites que falharam: ${d.noites_com_erro}. Verifique de novo para completar.`);
+      }
+      return partes.join(' ');
+    },
+  }[d.estado]();
+}
+
+async function acompanharDiario(iniciar = false) {
+  clearTimeout(relogioDiario);
+  if (!municipio) {
+    $('estado-diario').textContent = 'Escolha um município na aba Análise.';
+    $('verificar-diario').disabled = true;
+    return;
+  }
+  const alvo = municipio;
+  try {
+    const d = iniciar ? await api(`api/diario/${alvo.id}`, {}) : await api(`api/diario/${alvo.id}`);
+    if (alvo !== municipio) {
+      return;
+    }
+    mostrarDiario(d);
+    if (d.estado === 'executando') {
+      relogioDiario = setTimeout(acompanharDiario, 2000);
+    } else {
+      await carregarChamados();
+    }
+  } catch (e) {
+    $('estado-diario').textContent = e.message;
+    $('verificar-diario').disabled = false;
+  }
+}
+$('verificar-diario').addEventListener('click', () => acompanharDiario(true));
+
 $('email').value = localStorage.getItem('email-concessionaria') ?? '';
 $('email').addEventListener('change', () =>
   localStorage.setItem('email-concessionaria', $('email').value)
 );
 atualizarPostes();
+acompanharDiario();
 carregarChamados().catch((e) => estadoChamados(e.message));
 
 // ---------- Início ----------
@@ -890,7 +963,7 @@ async function iniciar() {
     estado('Escolha um município ou desenhe uma área no mapa.');
     if (atraso > 3) {
       $('atraso').textContent =
-        `Imagem mais recente: ${nomeMes(meses.at(-1))} (há ${atraso} meses). Quedas depois disso não aparecem.`;
+        `Imagem mais recente: ${nomeMes(meses.at(-1))} (há ${atraso} meses). Para falhas recentes, use o alerta diário, na aba Chamados.`;
     }
     const inicial = lista.find((m) => m.id === location.hash.slice(1));
     if (inicial) {
