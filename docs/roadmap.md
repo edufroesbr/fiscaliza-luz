@@ -13,7 +13,7 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [x] 204.127 postes da base pública da ANEEL
 - [x] Ronda no celular, com registro de poste fora do mapa e aviso em viadutos e passagens cobertas
 - [x] Site no ar, na versão mais recente (`prod-6d04051`): <https://www.lexflow.tec.br/fiscaliza-luz/>
-- [x] Conferência por amostra com o Ilumina DF (SEPN 505 e SQS 111)
+- [x] Conferência por amostra com o Ilumina DF (SEPN 505, SQS 111 e SQS 311)
 - [x] Levantamento de postes da Seduh-DF recebido e cruzado com a ANEEL, só para análise interna
 - [x] Número da plaqueta na ronda, junto ao registro e ao texto do chamado
 - [x] Busca de quedas antigas, com o histórico mensal de 2024 e 2025
@@ -33,7 +33,7 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 
 - [ ] **Vistoriar à noite** os alertas 1 e 2 e as áreas com maior queda, anotando também onde está tudo aceso
 - [ ] Registrar o resultado em cada issue: **concluída** se havia falha, **não planejada** se não havia
-- [ ] Conferir mais 20 plaquetas à mão, em regiões diferentes, contra os postes da Seduh-DF
+- [ ] Conferir mais 20 plaquetas à mão, contra os postes da Seduh-DF, separando ruas e interior de quadras
 - [ ] Atualizar o servidor, para a ronda passar a pedir a plaqueta
 
 ### Quando a Seduh-DF autorizar
