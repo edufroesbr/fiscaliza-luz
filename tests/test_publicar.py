@@ -32,6 +32,11 @@ def test_corpo_leva_marca_imagens_e_aviso():
     poucos = [{"codigo": "A", "lat": -16.0, "lon": -48.0, "lampadas": 2}]
     muitos = [{"codigo": "A", "lat": -16.0, "lon": -48.0, "lampadas": 40}]
     corpo = publicar.corpo_da_issue("5300108", queda, poucos, AGORA, ["a.jpg", "b.jpg"])
+    enderecos = [f"https://github.com/x/y/blob/alertas/imagens/2026-12-29_1-2_{n}.jpg?raw=true" for n in "ab"]
+    assert publicar.imagens_da_issue(publicar.corpo_da_issue("1", queda, poucos, AGORA, enderecos)) == [
+        "imagens/2026-12-29_1-2_a.jpg",
+        "imagens/2026-12-29_1-2_b.jpg",
+    ]
     assert "a.jpg" in corpo and "b.jpg" in corpo and "Atenção" in corpo and "Ilumina DF" in corpo
     assert publicar.pixels_em_andamento([{"state": "open", "body": corpo}], AGORA) == {"1,2"}
     assert "Atenção" not in publicar.corpo_da_issue("5300108", queda, muitos, AGORA, ["a", "b"])
@@ -54,6 +59,7 @@ def test_quadricula_e_faixa_vizinha(monkeypatch):
 
 
 def test_imagens_sem_foto_disponivel(monkeypatch, tmp_path):
+    monkeypatch.setattr(imagens, "foto_nitida", lambda limites: None)
     monkeypatch.setattr(imagens, "foto_diurna", lambda limites: None)
     pixel = f"{round((fontes.NORTE + 16) / fontes.RES)},{round((-48 - fontes.OESTE) / fontes.RES)}"
     a, b = tmp_path / "a.jpg", tmp_path / "b.jpg"

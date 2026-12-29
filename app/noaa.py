@@ -319,8 +319,15 @@ def ler_passagem(granulos: list[Granulo], j: Janela, vizinhos: int = 4) -> Passa
     )
     if limpo.mean() < LIMPO_MIN:
         return passagem  # encoberto demais: dispensa baixar a radiância
+    rad, passagem.coluna = _radiancia([(g, geo) for g, geo, _ in pares], j, vizinhos)
+    passagem.radiancia = np.where(limpo, rad, np.nan).astype("float32")
+    return passagem
+
+
+def _radiancia(pares: list[tuple[Granulo, Granulo]], j: Janela, vizinhos: int = 4) -> tuple[np.ndarray, int]:
+    """Radiância na grade da região, com ou sem nuvem, e a posição na faixa de varredura."""
     pontos, colunas = [], []
-    for g, geo, _ in pares:
+    for g, geo in pares:
         with _abrir_h5(geo) as h:
             dados = next(iter(h["All_Data"].values()))
             lat, lon = dados["Latitude_TC"][:], dados["Longitude_TC"][:]
@@ -331,11 +338,20 @@ def ler_passagem(granulos: list[Granulo], j: Janela, vizinhos: int = 4) -> Passa
             dentro &= rad > FORA
             pontos.append((lat[dentro], lon[dentro], rad[dentro]))
             colunas.append(np.nonzero(dentro)[1])
-    if pontos:
-        rad = reamostrar(*map(np.concatenate, zip(*pontos)), j, vizinhos)
-        passagem.radiancia = np.where(limpo, rad, np.nan).astype("float32")
-        passagem.coluna = int(np.median(np.concatenate(colunas)))
-    return passagem
+    if not pontos:
+        return np.full((j.altura, j.largura), np.nan, "float32"), -1
+    return reamostrar(*map(np.concatenate, zip(*pontos)), j, vizinhos), int(np.median(np.concatenate(colunas)))
+
+
+def radiancias_brutas(satelite: str, noite: date, j: Janela) -> list[np.ndarray]:
+    """Passagens da noite sem filtro de nuvem, para períodos em que a NOAA já apagou a máscara."""
+    saida = []
+    for granulos in _granulos_da_noite(satelite, noite, j):
+        pares = [(g, geo) for g in granulos if (geo := _par(g, "DNB-GEO"))]
+        rad, coluna = _radiancia(pares, j)
+        if coluna >= 0:
+            saida.append(rad)
+    return saida
 
 
 def passagens_da_noite(satelite: str, noite: date, j: Janela) -> tuple[list[Passagem], bool]:

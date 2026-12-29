@@ -214,6 +214,8 @@ def abrir_por_satelite(regiao: str, origem: dict, quedas: list[dict], status: st
             medicao = origem | {
                 k: q[k] for k in ("queda_pct", "radiancia", "referencia", "km2")
             }
+            if q.get("persistente"):
+                medicao["base"] = "última estação seca"
             _inserir(con, "satelite", regiao, q["lat"], q["lon"], postes, q["pixels"], medicao, status)
             novos += 1
     return {"abertos": novos, "repetidos": repetidos, "restantes": restantes}
@@ -264,6 +266,6 @@ def exportar_csv() -> str:
         w.writerow([seguro(v) for v in (
             c["id"], c["criado"], c["atualizado"], c["status"], c["descricao"], c["regiao"], c["lat"], c["lon"],
             round(m["queda_pct"], 1) if m else "", m.get("mes") or m.get("ate", ""),
-            m.get("comparado") or ("90 dias anteriores" if m else ""),
+            m.get("comparado") or m.get("base") or ("90 dias anteriores" if m else ""),
             round(m["km2"], 3) if m else "", " | ".join(c["postes"]))])
     return "\ufeff" + saida.getvalue()

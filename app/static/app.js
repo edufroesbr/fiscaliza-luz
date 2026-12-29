@@ -767,7 +767,7 @@ const data = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
 
 function descreverMedicao(m) {
   return m.tipo === 'diario'
-    ? `queda de ${num(m.queda_pct, 0)}% nas últimas noites limpas até ${data(m.ate)}, em relação aos 90 dias anteriores`
+    ? `queda de ${num(m.queda_pct, 0)}% nas últimas noites limpas até ${data(m.ate)}, em relação ${m.base ? `à ${m.base}` : 'aos 90 dias anteriores'}`
     : `queda de ${num(m.queda_pct, 0)}% de ${nomeMes(m.comparado)} a ${nomeMes(m.mes)}`;
 }
 

@@ -1,8 +1,9 @@
 """Imagens que acompanham o chamado: foto de satélite com os postes e o brilho antes e depois."""
 
+import io
 import math
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import matplotlib
@@ -19,6 +20,7 @@ from rasterio.windows import from_bounds
 
 from . import fontes
 
+ESRI = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
 SENTINEL = "https://sentinel-cogs.s3.us-west-2.amazonaws.com"
 CEU_LIMPO = (2, 4, 5, 6, 7, 11)  # classes da máscara de cena do Sentinel-2 sem nuvem nem sombra
 VERMELHO, AMARELO = "#ff3b30", "#ffd60a"
@@ -86,6 +88,38 @@ def foto_diurna(limites: tuple[float, float, float, float], dias: int = 150):
     return None
 
 
+def foto_nitida(limites: tuple[float, float, float, float]):
+    """Imagem aérea da Esri, de até 0,5 m por pixel: (imagem, data ou None), ou None se falhar."""
+    oeste, sul, leste, norte = limites
+    largura = 1600
+    altura = round(largura * (norte - sul) / ((leste - oeste) * math.cos(math.radians(sul))))
+    quadro = f"{oeste},{sul},{leste},{norte}"
+    try:
+        r = requests.get(
+            f"{ESRI}/export",
+            params={"bbox": quadro, "bboxSR": 4326, "imageSR": 4326, "size": f"{largura},{altura}"}
+            | {"format": "jpg", "f": "image"},
+            timeout=40,
+        )
+        r.raise_for_status()
+        foto = plt.imread(io.BytesIO(r.content), format="jpg")
+    except (requests.RequestException, OSError, ValueError, SyntaxError):
+        return None
+    try:
+        r = requests.get(
+            f"{ESRI}/identify",
+            params={"geometry": f"{(oeste + leste) / 2},{(sul + norte) / 2}", "geometryType": "esriGeometryPoint"}
+            | {"sr": 4326, "layers": "all", "tolerance": 1, "mapExtent": quadro, "f": "json"}
+            | {"imageDisplay": f"{largura},{altura},96", "returnGeometry": "false"},
+            timeout=30,
+        )
+        datas = [x["attributes"].get("DATE (YYYYMMDD)") for x in r.json()["results"]]
+        data = datetime.strptime(next(d for d in datas if d and d.isdigit()), "%Y%m%d").date()
+    except (requests.RequestException, ValueError, KeyError, StopIteration):
+        data = None
+    return foto, data
+
+
 def _celula(pixel: str) -> tuple[float, float]:
     """Canto noroeste (lon, lat) do pixel."""
     linha, coluna = map(int, pixel.split(","))
@@ -111,9 +145,12 @@ def _area(pixels: list[str], margem: float) -> tuple[float, float, float, float]
 def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_volta: list[tuple]) -> date | None:
     """Foto diurna com a área em alerta e os postes (lat, lon). Devolve a data da foto."""
     limites = _area(pixels, fontes.RES * 0.45)
-    foto = foto_diurna(limites)
+    foto = foto_nitida(limites) or foto_nitida(limites)  # o serviço falha de vez em quando
+    fonte = "Esri, Vantor, Earthstar Geographics"
+    if foto is None:
+        foto, fonte = foto_diurna(limites), "Copernicus Sentinel-2"
     oeste, sul, leste, norte = limites
-    fig, eixo = plt.subplots(figsize=(8, 8.6), dpi=150)
+    fig, eixo = plt.subplots(figsize=(10, 10.7), dpi=170)
     if foto:
         eixo.imshow(foto[0], extent=(oeste, leste, sul, norte), interpolation="bilinear")
     else:
@@ -122,16 +159,18 @@ def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_v
         x, y = _celula(p)
         eixo.add_patch(Rectangle((x, y - fontes.RES), fontes.RES, fontes.RES, fill=False, ec=VERMELHO, lw=2.5))
     if em_volta:
-        eixo.scatter(*zip(*((b, a) for a, b in em_volta)), s=14, c="white", ec="black", lw=0.6)
+        eixo.scatter(*zip(*((b, a) for a, b in em_volta)), s=22, c="white", ec="black", lw=0.8)
     if na_area:
-        eixo.scatter(*zip(*((b, a) for a, b in na_area)), s=42, c=AMARELO, ec="black", lw=1)
+        eixo.scatter(*zip(*((b, a) for a, b in na_area)), s=70, c=AMARELO, ec="black", lw=1.2)
     _moldura(eixo, limites)
     metros = 100
     grau = metros / (111_320 * math.cos(math.radians(sul)))
     x0, y0 = oeste + (leste - oeste) * 0.04, sul + (norte - sul) * 0.04
     eixo.plot([x0, x0 + grau], [y0, y0], c="black", lw=6, solid_capstyle="butt")
     eixo.plot([x0, x0 + grau], [y0, y0], c="white", lw=3, solid_capstyle="butt")
-    eixo.text(x0, y0 + (norte - sul) * 0.012, "100 m", c="white", fontsize=10, weight="bold")
+    eixo.text(
+        x0, y0 + (norte - sul) * 0.014, "100 m", fontsize=10, weight="bold", bbox={"fc": "white", "ec": "none", "pad": 2}
+    )
 
     def marca(cor, tamanho):
         return Line2D([], [], ls="", marker="o", mfc=cor, mec="black", ms=tamanho)
@@ -146,7 +185,8 @@ def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_v
     )
     rodape = "Postes: ANEEL (BDGD)."
     if foto:
-        rodape = f"Foto: Copernicus Sentinel-2, {foto[1]:%d/%m/%Y}. " + rodape
+        quando = f", {foto[1]:%d/%m/%Y}" if foto[1] else ""
+        rodape = f"Foto: {fonte}{quando}. " + rodape
     eixo.text(0.5, -0.09, rodape, transform=eixo.transAxes, ha="center", fontsize=8, color="#555555")
     fig.savefig(destino, bbox_inches="tight", facecolor="white")
     plt.close(fig)

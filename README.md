@@ -44,15 +44,23 @@ A primeira execução lê 90 noites e baixa cerca de 3,5 GB no caso de Brasília
 
 O computador precisa estar ligado nesse horário. Uma noite perdida é recuperada na execução seguinte. O alerta indica uma área de cerca de 460 m, não o poste. Importe os postes antes: quedas em locais sem poste cadastrado são ignoradas.
 
+### Referência da estação seca
+
+Brasília já vem com uma referência de brilho feita com 98 passagens da seca de 2026. Ela revela quedas menores ou anteriores aos 90 dias. Para outro município, ou para refazer a cada ano:
+
+```bash
+python -m app.referencia 5300108 --inicio 2026-06-01 --fim 2026-09-24
+```
+
 ### Alerta automático no GitHub
 
 O fluxo [`alerta-diario.yml`](.github/workflows/alerta-diario.yml) roda todo dia por volta das 8h07 (horário de Brasília), sem depender do seu computador. Cada área com queda vira uma [issue](https://github.com/edufroesbr/fiscaliza-luz/issues?q=label%3Aalerta-satelite) com:
 
-- foto diurna recente do Sentinel-2, com a área e os postes marcados;
+- foto aérea nítida, com a área e os postes marcados;
 - brilho noturno antes e depois;
 - texto pronto para colar no Ilumina DF.
 
-Uma área com issue aberta não gera outra. Depois de fechada, ela volta a ser vigiada em 30 dias (**concluída**) ou 90 dias (**não planejada**, quando não havia falha). As imagens ficam no ramo `alertas`.
+São no máximo 5 issues novas por dia. Uma área com issue aberta não gera outra; as imagens dela são atualizadas enquanto a queda continuar. Depois de fechada, ela volta a ser vigiada em 30 dias (**concluída**) ou 90 dias (**não planejada**, quando não havia falha). As imagens ficam no ramo `alertas`.
 
 Para rodar na hora: **Actions → Alerta diário → Run workflow**. Para ver os arquivos sem publicar:
 
@@ -91,6 +99,6 @@ Postes e chamados ficam em `.dados/iluminacao.db` (SQLite; mude com `ILUMINACAO_
 
 - Radiância: composições mensais VIIRS DNB (NOAA/Earth Observation Group), acervo [Light Every Night](https://registry.opendata.aws/wb-light-every-night/), do Banco Mundial.
 - Imagens diárias e máscara de nuvens: VIIRS dos satélites [NOAA-20 e NOAA-21](https://registry.opendata.aws/noaa-jpss/), NOAA.
-- Foto diurna: contém dados modificados do [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
+- Foto aérea: [World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), Esri, Vantor e Earthstar Geographics. Reserva: contém dados modificados do [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 - Municípios: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros). Limites: [tbrugz/geodata-br](https://github.com/tbrugz/geodata-br).
 - Mapa de ruas: OpenStreetMap.

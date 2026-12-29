@@ -25,6 +25,10 @@ MIN_HISTORICO = 8
 # (passagens limpas recentes, queda mínima em %). Ver docs/piloto-brasilia.md.
 REGRAS = ((3, 50), (5, 30))
 
+# Queda persistente, contra a referência da estação seca (ver app/referencia.py).
+PERSISTENTE = (20, 25)  # passagens limpas recentes, queda mínima em %
+REFERENCIAS = Path(__file__).resolve().parent / "referencias"
+
 
 def pasta(codigo: str) -> Path:
     return chamados.BANCO.parent / "diario" / codigo
@@ -105,18 +109,32 @@ def _mediana(a: np.ndarray) -> np.ndarray:
     return saida
 
 
-def detectar(camadas: np.ndarray, dentro: np.ndarray, regras=REGRAS) -> dict[str, np.ndarray]:
+def carregar_referencia(codigo: str, forma: tuple[int, int]) -> np.ndarray | None:
+    arquivo = REFERENCIAS / f"{codigo}.npz"
+    if not arquivo.exists():
+        return None
+    with np.load(arquivo) as z:
+        rad = z["radiancia"]
+    return rad if rad.shape == forma else None
+
+
+def detectar(
+    camadas: np.ndarray, dentro: np.ndarray, regras=REGRAS, referencia: np.ndarray | None = None
+) -> dict[str, np.ndarray]:
     """Locais cuja luz caiu nas últimas passagens limpas, em relação às anteriores.
 
     `camadas` vem em ordem cronológica. Cada passagem é corrigida pelo luar (fundo
     escuro da região) e pelo brilho geral da cidade naquela noite. Além da mediana,
     todas as passagens recentes precisam mostrar ao menos metade da queda mínima:
     é o que elimina a maior parte dos alarmes falsos.
+
+    Com `referencia`, também aponta quedas menores ou mais antigas que o período lido.
     """
     forma = dentro.shape
     vazio = np.full(forma, np.nan)
     saida = {"queda": np.zeros(forma, bool), "atual": vazio.copy(), "historico": vazio.copy()}
     saida["passagens"] = np.zeros(forma, int)
+    saida["persistente"] = np.zeros(forma, bool)
     if len(camadas) < MIN_HISTORICO + min(k for k, _ in regras):
         return saida
     x = camadas[:, dentro].astype("float64")
@@ -151,7 +169,23 @@ def detectar(camadas: np.ndarray, dentro: np.ndarray, regras=REGRAS) -> dict[str
         alerta |= novo
         atual[novo], historico[novo], usadas[novo] = np.maximum(agora[novo], 0), antes[novo], k
 
+    persistente = np.zeros_like(alerta)
+    if referencia is not None:
+        k, corte = PERSISTENTE
+        antes = referencia[dentro][iluminado].astype("float64")
+        antes[~(antes >= 10)] = np.nan
+        antes *= np.nanmedian(tipico / antes) if np.isfinite(antes).any() else 1
+        recentes = np.where(valido & (ordem <= k), x, np.nan)
+        agora = _mediana(recentes)
+        with np.errstate(invalid="ignore"):
+            abaixo = (recentes < 0.9 * antes).sum(0) / np.maximum(1, np.minimum(total, k))
+            persistente = ~alerta & (total >= k) & (agora <= (1 - corte / 100) * antes) & (abaixo >= 0.8)
+        alerta |= persistente
+        atual[persistente], historico[persistente] = np.maximum(agora[persistente], 0), antes[persistente]
+        usadas[persistente] = k
+
     linhas, colunas = (i[iluminado] for i in np.nonzero(dentro))
+    saida["persistente"][linhas[persistente], colunas[persistente]] = True
     k = regras[-1][0]
     saida["mapa_antes"], saida["mapa_depois"] = vazio.copy(), vazio.copy()
     saida["mapa_antes"][linhas, colunas] = np.where(
@@ -170,10 +204,14 @@ def detectar(camadas: np.ndarray, dentro: np.ndarray, regras=REGRAS) -> dict[str
 def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
     j, dentro = _regiao(codigo)
     datas, camadas = carregar(codigo, dentro)
-    d = detectar(camadas, dentro)
+    d = detectar(camadas, dentro, referencia=carregar_referencia(codigo, dentro.shape))
     quedas = analise.pontos_de_atencao(
         "perda", d["queda"], d["atual"], d["historico"], analise.areas_km2(j), j, maximo=None
     )
+    linha0, coluna0 = j.linha, j.coluna
+    for q in quedas:
+        posicoes = [tuple(map(int, p.split(","))) for p in q["pixels"]]
+        q["persistente"] = all(bool(d["persistente"][a - linha0, b - coluna0]) for a, b in posicoes)
     # Com o cadastro importado, queda onde não há poste não é da iluminação pública.
     com_poste = chamados.pixels_com_poste(
         j.oeste, j.norte - j.altura * fontes.RES, j.oeste + j.largura * fontes.RES, j.norte

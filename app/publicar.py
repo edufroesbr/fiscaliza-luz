@@ -19,7 +19,7 @@ from . import chamados, diario, fontes, imagens
 POUCAS_LAMPADAS = 10  # abaixo disso, a luz da área deve vir sobretudo de outras fontes
 ETIQUETA = "alerta-satelite"
 RAMO = "alertas"  # guarda só as imagens
-MAXIMO = 10  # issues novas por dia
+MAXIMO = 5  # issues novas por dia
 # Depois de encerrada, a mesma área só volta a gerar alerta passado este prazo, em dias.
 ESPERA = {"completed": 30, "not_planned": 90}
 PORTAIS = {"5300108": ("Ilumina DF", "https://brasilia.cidadeiluminada.com.br")}
@@ -84,6 +84,22 @@ def pixels_em_andamento(issues: list[dict], agora: datetime) -> set[str]:
     return ocupados
 
 
+def imagens_da_issue(corpo: str | None) -> list[str]:
+    """Caminhos das imagens da issue no ramo de imagens: [postes, brilho]."""
+    return re.findall(rf"/blob/{RAMO}/(imagens/[\w.-]+)\?raw=true", corpo or "")
+
+
+def _desenhar(queda: dict, postes: list[dict], arquivos: list[Path], mapas: tuple):
+    j, antes, depois = mapas
+    imagens.mapa_dos_postes(
+        arquivos[0],
+        queda["pixels"],
+        [(x["lat"], x["lon"]) for x in postes],
+        [(x["lat"], x["lon"]) for x in _postes(_vizinhos(queda["pixels"]))],
+    )
+    imagens.antes_e_depois(arquivos[1], queda["pixels"], antes, depois, j, queda["queda_pct"])
+
+
 def _postes(pixels: list[str]) -> list[dict]:
     marcas = ",".join("?" * len(pixels))
     with chamados.conectar() as con:
@@ -91,6 +107,10 @@ def _postes(pixels: list[str]) -> list[dict]:
             dict(p)
             for p in con.execute(f"SELECT codigo, lat, lon, lampadas FROM postes WHERE pixel IN ({marcas})", pixels)
         ]
+
+
+def _lampadas(queda: dict) -> int:
+    return sum(p["lampadas"] or 1 for p in _postes(queda["pixels"]))
 
 
 def _vizinhos(pixels: list[str]) -> list[str]:
@@ -103,10 +123,11 @@ def _vizinhos(pixels: list[str]) -> list[str]:
 
 def texto_do_chamado(queda: dict, postes: list[dict], ate: datetime) -> str:
     lampadas = sum(p["lampadas"] or 1 for p in postes)
+    base = "à última estação seca" if queda.get("persistente") else "aos três meses anteriores"
     return (
         "Solicito vistoria da iluminação pública nesta área. "
         f"Imagens noturnas de satélite (NOAA) até {ate:%d/%m/%Y} mostram queda de cerca de "
-        f"{queda['queda_pct']:.0f}% no brilho em relação aos três meses anteriores. "
+        f"{queda['queda_pct']:.0f}% no brilho em relação {base}. "
         f"Centro da área: {queda['lat']:.5f}, {queda['lon']:.5f}, com cerca de 460 m de lado. "
         f"Há {len(postes)} postes ({lampadas} lâmpadas) no trecho, marcados na imagem anexa. "
         "Verificar lâmpadas apagadas, falta de energia no circuito e árvores encobrindo a luz."
@@ -169,25 +190,32 @@ def main():
         return
 
     github = None if args.simular else GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
-    ocupados = pixels_em_andamento(github.issues(), datetime.now(timezone.utc)) if github else set()
+    issues = github.issues() if github else []
+    ocupados = pixels_em_andamento(issues, datetime.now(timezone.utc))
     novas = [q for q in r["quedas"] if not ocupados & set(q["pixels"])]
-    print(f"Já em andamento: {len(r['quedas']) - len(novas)}. Novos: {len(novas)}.")
+    # Primeiro as quedas recentes; entre as persistentes, só onde a luz pública pesa.
+    novas = [q for q in novas if not q["persistente"] or _lampadas(q) >= POUCAS_LAMPADAS]
+    novas.sort(key=lambda q: (q["persistente"], -q["queda_pct"]))
+    print(f"Novos: {len(novas)}. Já em andamento ou com poucas lâmpadas: {len(r['quedas']) - len(novas)}.")
 
     pasta = args.simular or diario.pasta(args.codigo).parent / "imagens"
     pasta.mkdir(parents=True, exist_ok=True)
     ate = datetime.fromisoformat(r["ultima_util"])
-    j, antes, depois = r["mapas"]
+    # Issues abertas cuja queda continua: refaz as imagens com as noites mais recentes.
+    for i in issues:
+        caminhos = imagens_da_issue(i["body"]) if i["state"] == "open" else []
+        area = pixels_em_andamento([i], datetime.now(timezone.utc))
+        queda = next((q for q in r["quedas"] if area & set(q["pixels"])), None)
+        if queda and len(caminhos) == 2:
+            arquivos = [pasta / Path(c).name for c in caminhos]
+            _desenhar(queda, _postes(queda["pixels"]), arquivos, r["mapas"])
+            for caminho, arquivo in zip(caminhos, arquivos):
+                github.guardar(caminho, arquivo)
     for q in novas[:MAXIMO]:
         nome = f"{ate:%Y-%m-%d}_{q['pixels'][0].replace(',', '-')}"
         postes = _postes(q["pixels"])
         arquivos = [pasta / f"{nome}_postes.jpg", pasta / f"{nome}_brilho.jpg"]
-        imagens.mapa_dos_postes(
-            arquivos[0],
-            q["pixels"],
-            [(x["lat"], x["lon"]) for x in postes],
-            [(x["lat"], x["lon"]) for x in _postes(_vizinhos(q["pixels"]))],
-        )
-        imagens.antes_e_depois(arquivos[1], q["pixels"], antes, depois, j, q["queda_pct"])
+        _desenhar(q, postes, arquivos, r["mapas"])
         titulo = f"Queda de {q['queda_pct']:.0f}% no brilho em {q['lat']:.4f}, {q['lon']:.4f}"
         if github:
             enderecos = [github.guardar(f"imagens/{a.name}", a) for a in arquivos]

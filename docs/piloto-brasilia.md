@@ -28,6 +28,22 @@ Na verificação de 29/12/2026, 5 locais entraram em alerta, entre cerca de 5.15
 
 As coordenadas com correção de relevo reduziram a oscilação de uma noite para outra de 23% (estudo abaixo) para 14%.
 
+## Queda persistente, contra a seca
+
+Com só 90 dias de histórico, uma área apagada há mais tempo parece normal. Por isso há uma terceira regra, que compara as 20 últimas passagens limpas com a mediana da seca de 2026 (1º/06 a 24/09, cerca de 85 passagens limpas por área).
+
+- Incerteza da referência: 4%, medida comparando duas metades independentes da seca.
+- Corte: mediana 25% menor, com ao menos 80% das passagens recentes 10% abaixo da referência.
+- Quedas simuladas detectadas: 18% das de 20%, 48% das de 25%, 80% das de 30%, 98% das de 40%.
+- Áreas apontadas sem falha conhecida: 0,45%. Parte pode ser falha real, parte é efeito da estação (vegetação, poeira).
+- Só vira chamado onde há ao menos 10 lâmpadas públicas.
+
+A NOAA apaga a máscara de nuvens após 90 dias. Na referência, as nuvens são separadas pela nitidez do desenho das luzes.
+
+**Plano Piloto.** Nenhuma área passou do corte. São 43.424 lâmpadas em cerca de 500 áreas, somadas à luz de prédios, comércio e carros: uma rua apagada muda pouco o total visto do espaço. A regra não substitui a vistoria nesses locais.
+
+**Base da CEB.** Em uma consulta comum ao portal, 20 pontos da CEB foram comparados com a base da ANEEL: metade a até 12 m, os demais a até 61 m. Os termos do sistema proíbem copiar o conteúdo, por isso o cadastro completo foi solicitado no pedido formal.
+
 ## O que foi medido no estudo inicial
 
 Na seca de 2025, foram 161 passagens dos satélites Suomi NPP (junho a setembro) e NOAA-20 (julho e agosto) sobre o Distrito Federal.

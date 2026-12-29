@@ -113,3 +113,25 @@ def test_contorno_do_granulo():
     assert noaa.toca_contorno(granulo, J)
     assert not noaa.toca_contorno(granulo + [0, 10], J)
     assert not noaa.toca_contorno(granulo + [40, 0], J)
+
+
+def test_referencia_acha_queda_mais_antiga_que_o_periodo():
+    pilha = noites()
+    referencia = np.nanmedian(pilha, axis=0)
+    pilha[:, 12, 12] *= 0.68  # apagado desde antes da primeira noite lida
+    assert not diario.detectar(pilha, DENTRO)["queda"].any()
+    d = diario.detectar(pilha, DENTRO, referencia=referencia)
+    assert d["persistente"][12, 12] and d["queda"][12, 12]
+    assert d["queda"].sum() <= 2
+    assert 0.6 < d["atual"][12, 12] / d["historico"][12, 12] < 0.75
+
+
+def test_filtro_de_nuvens_pela_imagem():
+    from app import referencia
+
+    modelo = np.random.default_rng(1).uniform(10, 80, (40, 40))
+    dentro = np.ones_like(modelo, bool)
+    passagem = modelo.copy()
+    passagem[:, :20] = 45  # nuvem espessa: some o desenho das luzes
+    x = referencia.sem_nuvens(passagem, modelo, dentro)
+    assert np.isnan(x[:, :14]).all() and np.isfinite(x[:, 26:]).all()

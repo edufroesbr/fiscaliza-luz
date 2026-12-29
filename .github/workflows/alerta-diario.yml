@@ -23,15 +23,15 @@ jobs:
       MUNICIPIO: '5300108'
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
           cache: pip
       - run: pip install -r requirements.txt
       - name: Recuperar os postes
         id: postes
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .dados/iluminacao.db
           key: postes-brasilia-v1
@@ -39,7 +39,7 @@ jobs:
         if: steps.postes.outputs.cache-hit != 'true'
         run: python -m app.importar_bdgd --brasilia
       - name: Recuperar as noites já lidas
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .dados/diario
           key: noites-${{ github.run_id }}
