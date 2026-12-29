@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Entra no Geoportal DF com o seu usuário, lista o que ele permite ver e baixa os postes.
+"""Entra no Geoportal DF com a sua conta (CPF e senha), lista as camadas liberadas e baixa os postes.
 
-Uso, no servidor: python3 geoportal.py [--camada "Pasta/Servico/MapServer/0"]
-Pede usuário e senha na tela, ou lê de geoportal.env, na mesma pasta. A senha só é enviada ao próprio Geoportal,
-por HTTPS, e nunca aparece na tela nem nos arquivos gerados. Só faz leitura.
+Uso, no servidor: python3 geoportal.py [--mostrar-senha] [--camada TEXTO]
+Pede CPF e senha na tela, ou lê de geoportal.env, na mesma pasta. O login é o mesmo da página
+www.ide.df.gov.br/geoportal, e só são abertas as camadas que ela libera para a conta. A senha só é
+enviada ao serviço de login do Geoportal, por HTTPS, e nunca aparece nos arquivos gerados. Só faz leitura.
 """
 
 import argparse
+import base64
 import getpass
 import gzip
 import json
@@ -18,15 +20,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+LOGIN = "https://api.seduh.df.gov.br/autenticacao-geo/v1/auth/login"
+DOMINIO = ".df.gov.br"  # a chave de acesso nunca sai deste domínio
 SITE = "https://www.ide.df.gov.br"
-SERVICOS = f"{SITE}/server/rest/services"
-TOKEN = f"{SITE}/portal/sharing/rest/generateToken"
 PASTA = Path(__file__).resolve().parent
-INTERESSE = re.compile(r"poste|ilumin|lumin[aá]ria|noturn|noite|ortofoto|imagem|foto", re.I)
-POSTE = re.compile(r"poste|ilumina", re.I)
+POSTE = re.compile(r"\bpostes?\b|ilumina", re.I)
 
 
 class SemRedirecionar(urllib.request.HTTPRedirectHandler):
@@ -81,7 +81,7 @@ def ler_acesso(arquivo: Path, mostrar: bool = False) -> tuple[str, str]:
         print(f"Login do Geoportal DF. A senha {aparece}. Ela não fica gravada.")
         desfazer = liberar_simbolos()
         try:
-            usuario = input("Usuário: ").strip()
+            usuario = input("CPF: ").strip()
             senha = input("Senha: ") if mostrar else getpass.getpass("Senha: ")
         except (EOFError, KeyboardInterrupt):
             sys.exit("\nCancelado.")
@@ -91,7 +91,7 @@ def ler_acesso(arquivo: Path, mostrar: bool = False) -> tuple[str, str]:
                 print("\033[H\033[2J\033[3J", end="", flush=True)
         print(f"Senha recebida com {len(senha)} caracteres. Entrando no Geoportal.")
         if not usuario or not senha:
-            sys.exit("Usuário e senha são obrigatórios.")
+            sys.exit("CPF e senha são obrigatórios.")
         return usuario, senha
     if os.name == "posix" and arquivo.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
         arquivo.chmod(0o600)
@@ -109,43 +109,67 @@ def ler_acesso(arquivo: Path, mostrar: bool = False) -> tuple[str, str]:
     return usuario, senha
 
 
-def entrar(usuario: str, senha: str) -> str:
-    r = pedir(TOKEN, username=usuario, password=senha, client="referer", referer=SITE, expiration=60)
-    if "token" not in r:
-        sys.exit(f"O Geoportal não aceitou o login: {erro(r) or 'resposta inesperada'}.")
-    return r["token"]
+def entrar(cpf: str, senha: str) -> tuple[str, list[dict]]:
+    """Devolve a chave das camadas privadas e as camadas liberadas para a conta."""
+    corpo = json.dumps({"nrCpf": re.sub(r"\D", "", cpf), "password": senha}).encode()
+    cabecalho = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "fiscaliza-luz"}
+    try:
+        with abridor.open(urllib.request.Request(LOGIN, corpo, cabecalho), timeout=60) as r:
+            dados = json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            motivo = json.load(e).get("message")
+        except (ValueError, AttributeError):
+            motivo = None
+        motivo = ", ".join(motivo) if isinstance(motivo, list) else motivo
+        sys.exit(f"O Geoportal não aceitou o login (código {e.code}): {(motivo or 'sem explicação').rstrip('.')}.")
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        sys.exit(f"O serviço de login não respondeu ({type(e).__name__}). Tente de novo mais tarde.")
+    interno = dados.get("data") if isinstance(dados.get("data"), dict) else {}
+    partes = [dados, interno, dados.get("user") or {}, interno.get("user") or {}]
+    acesso = next((p[c] for p in partes for c in ("accessToken", "access_token", "token") if p.get(c)), "")
+    chave = next((p[c] for p in partes for c in ("privateLayerToken", "private_layer_token") if p.get(c)), "")
+    chave = chave or conteudo_do_token(acesso).get("privateLayerToken", "")
+    lista = next((p["layers"] for p in partes if isinstance(p.get("layers"), list)), None)
+    if lista is None:
+        sys.exit(f"Login aceito, mas a resposta mudou de formato. Campos recebidos: {', '.join(sorted(dados))}.")
+    return chave, [c for c in lista if isinstance(c, dict) and c.get("url")]
 
 
-def camadas(chave: dict) -> tuple[list[dict], list[str]]:
-    raiz = pedir(SERVICOS, **chave)
-    if erro(raiz):
-        sys.exit(f"Não consegui listar os serviços: {erro(raiz)}.")
-    servicos, fechadas = list(raiz.get("services", [])), []
-    for pasta in raiz.get("folders", []):
-        r = pedir(f"{SERVICOS}/{urllib.parse.quote(pasta)}", **chave)
-        if erro(r):
-            fechadas.append(pasta)
-        servicos += r.get("services", [])
-    servicos = [s for s in servicos if s["type"] in ("MapServer", "FeatureServer", "ImageServer")]
-
-    def ler(s):
-        caminho = f"{s['name']}/{s['type']}"
-        r = pedir(f"{SERVICOS}/{urllib.parse.quote(caminho)}", **chave)
-        if s["type"] == "ImageServer" or not r.get("layers"):
-            return [{"caminho": caminho, "nome": s["name"], "erro": erro(r)}]
-        return [{"caminho": f"{caminho}/{c['id']}", "nome": c["name"], "erro": ""} for c in r["layers"]]
-
-    with ThreadPoolExecutor(4) as grupo:
-        return [c for lista in grupo.map(ler, servicos) for c in lista], fechadas
+def conteudo_do_token(token: str) -> dict:
+    try:
+        meio = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(meio + "=" * (-len(meio) % 4)))
+    except (IndexError, ValueError):
+        return {}
 
 
-def baixar(caminho: str, chave: dict) -> Path | None:
+def nome(camada: dict) -> str:
+    return str(camada.get("title") or camada.get("name") or camada["url"].rstrip("/").split("/")[-2])
+
+
+def confiavel(url: str) -> bool:
+    u = urllib.parse.urlsplit(url)
+    return u.scheme == "https" and (u.hostname or "").endswith(DOMINIO)
+
+
+def subcamadas(camada: dict, chave: dict) -> list[tuple[str, str]]:
+    """Endereço e nome de cada camada de um serviço; um serviço pode ter várias."""
+    url = camada["url"].split("?")[0].rstrip("/")
+    if not re.search(r"/(MapServer|FeatureServer)$", url):
+        return [(url, nome(camada))]
+    r = pedir(url, **chave)
+    if erro(r):
+        print(f"  {nome(camada)}: {erro(r)}")
+    return [(f"{url}/{c['id']}", f"{nome(camada)}: {c['name']}") for c in r.get("layers", []) if not c.get("subLayerIds")]
+
+
+def baixar(url: str, titulo: str, chave: dict) -> Path | None:
     """Grava a camada inteira em GeoJSON compactado, com as coordenadas em graus."""
-    url = f"{SERVICOS}/{urllib.parse.quote(caminho)}"
     info = pedir(url, **chave)
     ids = pedir(f"{url}/query", where="1=1", returnIdsOnly="true", **chave)
     if erro(info) or erro(ids):
-        print(f"  {caminho}: {erro(info) or erro(ids)}")
+        print(f"  {titulo}: {erro(info) or erro(ids)}")
         return None
     numeros, campo = sorted(ids.get("objectIds") or []), ids.get("objectIdFieldName")
     passo = min(info.get("maxRecordCount") or 1000, 1000)
@@ -161,7 +185,7 @@ def baixar(caminho: str, chave: dict) -> Path | None:
             **chave,
         )
         if erro(r):
-            print(f"  {caminho}: parou em {len(feicoes)} de {len(numeros)}: {erro(r)}")
+            print(f"  {titulo}: parou em {len(feicoes)} de {len(numeros)}: {erro(r)}")
             return None
         for f in r.get("features", []):
             g = f.get("geometry") or {}
@@ -170,9 +194,9 @@ def baixar(caminho: str, chave: dict) -> Path | None:
         print(f"\r  {len(feicoes)} de {len(numeros)}", end="", flush=True)
     print()
     if len(feicoes) != len(numeros):
-        print(f"  {caminho}: vieram {len(feicoes)} de {len(numeros)}. Arquivo não gravado.")
+        print(f"  {titulo}: vieram {len(feicoes)} de {len(numeros)}. Arquivo não gravado.")
         return None
-    destino = PASTA / f"geoportal-{re.sub(r'[^A-Za-z0-9]+', '-', caminho).strip('-')}.geojson.gz"
+    destino = PASTA / f"geoportal-{re.sub(r'[^A-Za-z0-9]+', '-', url.split('/rest/services/')[-1]).strip('-')}.geojson.gz"
     with gzip.open(destino, "wt", encoding="utf-8") as saida:
         json.dump({"type": "FeatureCollection", "features": feicoes}, saida, ensure_ascii=False)
     return destino
@@ -180,32 +204,35 @@ def baixar(caminho: str, chave: dict) -> Path | None:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--camada", help="baixa só esta camada, ex.: Pasta/Servico/MapServer/0")
-    p.add_argument("--sem-login", action="store_true", help="usa só o que é público")
+    p.add_argument("--camada", help="baixa as camadas liberadas cujo nome contém este texto (padrão: postes)")
     p.add_argument("--mostrar-senha", action="store_true", help="mostra a senha enquanto você digita")
     args = p.parse_args()
-    chave = {}
-    if not args.sem_login:
-        chave = {"token": entrar(*ler_acesso(PASTA / "geoportal.env", args.mostrar_senha))}
-        abridor.addheaders = [("Referer", SITE)]
-        print("Login aceito.")
-    if args.camada:
-        alvos = [args.camada]
-    else:
-        lista, fechadas = camadas(chave)
-        interesse = [c for c in lista if INTERESSE.search(c["nome"] + c["caminho"])]
-        texto = "\n".join(f"{c['caminho']}  {c['nome']}  {c['erro']}".rstrip() for c in lista)
-        (PASTA / "geoportal-camadas.txt").write_text(texto + "\n", encoding="utf-8")
-        print(f"{len(lista)} camadas visíveis. Pastas sem acesso: {', '.join(fechadas) or 'nenhuma'}.")
-        print("De interesse:", *(f"  {c['caminho']}  {c['nome']}" for c in interesse), sep="\n")
-        alvos = [c["caminho"] for c in lista if POSTE.search(c["nome"]) and not c["erro"]]
-        if not alvos:
-            print("Nenhuma camada de postes visível para este usuário.")
-    for caminho in alvos:
-        print(f"Baixando {caminho}")
-        arquivo = baixar(caminho, chave)
-        if arquivo:
-            print(f"  Gravado em {arquivo}")
+    token, lista = entrar(*ler_acesso(PASTA / "geoportal.env", args.mostrar_senha))
+    abridor.addheaders = [("Referer", SITE), ("User-Agent", "fiscaliza-luz")]
+    texto = "\n".join(f"{'privada' if c.get('private') else 'pública'}  {nome(c)}  {c['url']}" for c in lista)
+    (PASTA / "geoportal-camadas.txt").write_text(texto + "\n", encoding="utf-8")
+    print(f"Login aceito. Camadas liberadas para a sua conta: {len(lista)}.")
+    for c in lista[:40]:
+        print(f"  {nome(c)}")
+    if len(lista) > 40:
+        print(f"  ... e mais {len(lista) - 40}, em {PASTA / 'geoportal-camadas.txt'}")
+    procura = re.compile(re.escape(args.camada), re.I) if args.camada else POSTE
+    achou = False
+    for c in lista:
+        if not confiavel(c["url"]):
+            continue
+        chave = {"token": token} if c.get("private") and token else {}
+        inteira = procura.search(nome(c)) or procura.search(c["url"])
+        for url, titulo in subcamadas(c, chave):
+            if not inteira and not procura.search(titulo):
+                continue
+            achou = True
+            print(f"Baixando {titulo}")
+            arquivo = baixar(url, titulo, chave)
+            if arquivo:
+                print(f"  Gravado em {arquivo}")
+    if not achou:
+        print("Nenhuma camada de postes entre as liberadas para esta conta.")
 
 
 if __name__ == "__main__":

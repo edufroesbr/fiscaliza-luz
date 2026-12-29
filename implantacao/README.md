@@ -25,7 +25,7 @@ Para uma versão específica ou para voltar atrás: `sh /root/fiscaliza-luz.sh p
 
 ## Postes do Geoportal DF, com o seu login
 
-As pastas "Imagens" e "Institucional" do Geoportal só abrem com usuário. O programa abaixo roda no servidor, pede o seu login na tela e baixa a camada de postes, se a sua conta tiver acesso.
+A conta do [Geoportal](https://www.ide.df.gov.br/geoportal/) (CPF e senha) pode liberar camadas que não são públicas. O programa abaixo roda no servidor, pede o seu login na tela e baixa a camada de postes, se a sua conta tiver acesso.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/implantacao/geoportal.py -o /opt/fiscaliza-luz/geoportal.py && python3 /opt/fiscaliza-luz/geoportal.py
