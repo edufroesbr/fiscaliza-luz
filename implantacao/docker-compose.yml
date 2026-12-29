@@ -1,0 +1,34 @@
+# Fiscaliza Luz, isolado do LexFlow e do Solar ROI.
+# Nenhuma porta é publicada: só o Caddy (lexflow_caddy) alcança o contêiner, pela rede fiscaliza-luz-proxy.
+services:
+  fiscaliza-luz:
+    image: ${IMAGEM:?defina IMAGEM}
+    container_name: fiscaliza-luz
+    restart: unless-stopped
+    volumes:
+      - dados:/dados
+    networks:
+      - proxy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 0.75
+    pids_limit: 200
+    logging:
+      options:
+        max-size: 5m
+        max-file: '3'
+
+volumes:
+  dados:
+
+networks:
+  proxy:
+    name: fiscaliza-luz-proxy
+    external: true

@@ -28,7 +28,7 @@ from rasterio.windows import Window  # noqa: E402
 S3 = "https://globalnightlight.s3.amazonaws.com"
 MUNICIPIOS = "https://raw.githubusercontent.com/kelvins/municipios-brasileiros/main/csv"
 LIMITES = "https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson"
-CACHE = Path(__file__).resolve().parent.parent / ".cache"
+CACHE = Path(os.environ.get("ILUMINACAO_CACHE", Path(__file__).resolve().parent.parent / ".cache"))
 
 # Grade global das composições mensais (15 segundos de arco, ~460 m no equador).
 RES = 1 / 240
@@ -58,7 +58,7 @@ def _baixar_com_cache(url: str, nome: str) -> str:
     arquivo = CACHE / nome
     if not arquivo.exists():
         conteudo = _baixar(url)
-        CACHE.mkdir(exist_ok=True)
+        CACHE.mkdir(parents=True, exist_ok=True)
         temporario = arquivo.with_suffix(f".{threading.get_ident()}.tmp")
         temporario.write_bytes(conteudo)
         temporario.replace(arquivo)

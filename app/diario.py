@@ -7,6 +7,7 @@ Uso: python -m app.diario 5300108              (código IBGE; 5300108 é Brasíl
 import argparse
 import json
 import multiprocessing
+import os
 import re
 import threading
 from concurrent.futures import ProcessPoolExecutor
@@ -19,6 +20,7 @@ from . import alinhar, analise, chamados, fontes, noaa
 
 # A NOAA mantém a máscara de nuvens por cerca de 90 dias.
 DIAS = 90
+PROCESSOS = int(os.environ.get("ILUMINACAO_PROCESSOS", 8))  # leituras ao mesmo tempo
 COBERTURA_MIN = 0.2  # fração da região sem nuvem para aproveitar a passagem
 MIN_HISTORICO = 8
 
@@ -80,7 +82,7 @@ def atualizar(codigo: str, dias: int = DIAS, avisar=lambda feitas, total: None) 
     erros = []
     # Processos, não threads: a biblioteca HDF5 só lê um arquivo por vez em cada processo.
     contexto = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(min(8, len(tarefas) or 1), mp_context=contexto) as grupo:
+    with ProcessPoolExecutor(min(PROCESSOS, len(tarefas) or 1), mp_context=contexto) as grupo:
         for n, erro in enumerate(grupo.map(_coletar, *zip(*tarefas)) if tarefas else [], 1):
             avisar(n, len(tarefas))
             if erro:

@@ -50,6 +50,20 @@ A NOAA apaga a máscara de nuvens após 90 dias. Na referência, as nuvens são 
 - **SDGSAT-1:** imagem noturna de 10 m, gratuita com cadastro. Cobertura de Brasília ainda não confirmada.
 - **FY-3E:** tem canal noturno, mas com pixel provável de 1 km, maior que o atual.
 
+### Satélites brasileiros e militares
+
+| Satélite                       | De quem é                    | Serve?                                                                                                                                                  |
+| ------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CBERS-4, CBERS-4A e Amazonia-1 | INPE                         | Não encontrei produto noturno. As câmeras são para imagens de dia. Úteis para ver obras e copas de árvores.                                             |
+| Lessonia-1                     | Força Aérea                  | Não. É radar: funciona à noite, mas não enxerga luz.                                                                                                    |
+| SGDC-1                         | Telebras e Defesa            | Não. É de comunicação.                                                                                                                                  |
+| CBERS-6 (previsto para 2028)   | INPE e China                 | Não. Será radar.                                                                                                                                        |
+| DMSP                           | Militar dos EUA              | Mede luz e já passou de madrugada (1h30 às 4h30), mas com pixel maior que o atual. O arquivo da NOAA termina em junho de 2025. Serve só para histórico. |
+| SDGSAT-1                       | Academia Chinesa de Ciências | Melhor opção gratuita: 10 m, com cadastro.                                                                                                              |
+| Jilin-1                        | Comercial, China             | Melhor detalhe: 0,92 m, em cores. Pago e sob encomenda.                                                                                                 |
+
+Fontes: [INPE no AWS](https://registry.opendata.aws/cbers/), [satélites brasileiros](https://en.wikipedia.org/wiki/List_of_Brazilian_satellites), [MCTI](https://www.gov.br/mcti/pt-br/acompanhe-o-mcti/noticias/2026/12/brasil-investe-em-microlancador-para-colocar-satelites-em-orbita-sem-depender-de-outros-paises), [DMSP na NOAA](https://www.ncei.noaa.gov/products/dmsp-operational-linescan-system), [DMSP na EOG](https://eogdata.mines.edu/products/dmsp/), [SDGSAT-1](https://spj.science.org/doi/10.34133/remotesensing.1072), [Jilin-1](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11991364/).
+
 ### Geoportal DF
 
 - Não encontrei foto noturna no catálogo. As imagens com data no título vão até 2021 e são diurnas.

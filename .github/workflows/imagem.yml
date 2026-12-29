@@ -1,0 +1,65 @@
+name: Imagem do servidor
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      [
+        'app/**',
+        'docs/ronda/**',
+        'implantacao/**',
+        'requirements*.txt',
+        '.dockerignore',
+        '.github/workflows/imagem.yml',
+      ]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: imagem
+
+jobs:
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Recuperar os postes
+        id: postes
+        uses: actions/cache/restore@v5
+        with:
+          path: .dados/iluminacao.db
+          key: postes-brasilia-v1
+      - name: Importar os postes da ANEEL
+        if: steps.postes.outputs.cache-hit != 'true'
+        run: python -m app.importar_bdgd --brasilia
+      - name: Recuperar as noites já lidas
+        uses: actions/cache/restore@v5
+        with:
+          path: .dados/diario
+          key: noites-
+          restore-keys: noites-
+      - name: Tirar os chamados de teste do banco
+        run: |
+          mkdir -p .dados/diario
+          python -c "import sqlite3; c = sqlite3.connect('.dados/iluminacao.db', isolation_level=None); c.execute('DELETE FROM chamados'); c.execute('VACUUM'); assert c.execute('SELECT count(*) FROM postes').fetchone()[0] > 100000"
+      - name: Construir, conferir e publicar
+        run: |
+          imagem=ghcr.io/${GITHUB_REPOSITORY,,}
+          versao=prod-${GITHUB_SHA::7}
+          docker build -f implantacao/Dockerfile -t "$imagem:$versao" -t "$imagem:latest" .
+          docker run -d --name teste --read-only --tmpfs /tmp --cap-drop ALL "$imagem:$versao"
+          sleep 8
+          docker exec teste python -c "import urllib.request as u; [u.urlopen('http://127.0.0.1:8000' + p) for p in ('/ronda/', '/ronda/postes/indice.json', '/api/chamados', '/')]" || { docker logs teste; exit 1; }
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push -q "$imagem:$versao"
+          docker push -q "$imagem:latest"

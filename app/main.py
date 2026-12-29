@@ -267,4 +267,5 @@ def verificar_diario(codigo: str):
     return diario.iniciar(codigo, f"{m['nome']} - {m['uf']}")
 
 
+app.mount("/ronda", StaticFiles(directory=Path(__file__).parent.parent / "docs" / "ronda", html=True), name="ronda")
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")

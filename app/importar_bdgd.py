@@ -59,7 +59,7 @@ def main():
         destino = CACHE / "bdgd-brasilia.gdb.zip"
         if not destino.exists():
             print("Baixando a base da ANEEL (cerca de 380 MB)…")
-            CACHE.mkdir(exist_ok=True)
+            CACHE.mkdir(parents=True, exist_ok=True)
             parcial = destino.with_suffix(".tmp")
             with urllib.request.urlopen(BRASILIA, timeout=60) as r, parcial.open("wb") as f:
                 shutil.copyfileobj(r, f)
