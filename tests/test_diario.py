@@ -89,7 +89,7 @@ def test_ignora_queda_onde_nao_ha_poste(monkeypatch, tmp_path):
     pilha[-10:, 12, 12] *= 0.3
     pilha[-10:, 18, 18] *= 0.3
     datas = [datetime(2026, 10, 1) + timedelta(days=n) for n in range(len(pilha))]
-    monkeypatch.setattr(diario, "carregar", lambda *a: (datas, pilha))
+    monkeypatch.setattr(diario, "carregar", lambda *a: (datas, pilha, ["n20"] * len(datas)))
     assert diario.verificar("1", "Teste", abrir=False)["locais"] == 2
     lat, lon = J.norte - 12.5 * fontes.RES, J.oeste + 12.5 * fontes.RES
     chamados.gravar_postes([("P1", lat, lon, 1, 100.0)])
@@ -158,3 +158,20 @@ def test_blocos_da_ronda():
         "-790_-2394": [-1579001, -4788000, 2],
         "-790_-2395": [-1579500, -4789000, 1],
     }
+
+
+def test_vistoria_exige_os_dois_satelites(monkeypatch, tmp_path):
+    rng = np.random.default_rng(3)
+    y, x = np.mgrid[:30, :30]
+    referencia = 40 + 20 * np.sin(x / 3) + 15 * np.cos(y / 4)
+    np.savez(tmp_path / "1.npz", radiancia=referencia, local=np.ones_like(referencia))
+    monkeypatch.setattr(diario, "REFERENCIAS", tmp_path)
+    satelites = ["n20", "n21"] * 15
+    camadas = referencia * rng.normal(1, 0.02, (30, 30, 30))
+    camadas[:, 10, 10] *= 0.6  # os dois veem
+    camadas[::2, 20, 20] *= 0.4  # só o NOAA-20 vê
+    dentro = np.ones((30, 30), bool)
+    j = fontes.Janela(0, 0, 30, 30)
+    achados = [q["pixels"] for q in diario.em_observacao("1", camadas, satelites, j, dentro)]
+    assert [f"{j.linha + 10},{j.coluna + 10}"] in achados
+    assert [f"{j.linha + 20},{j.coluna + 20}"] not in achados

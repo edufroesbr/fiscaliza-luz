@@ -42,6 +42,20 @@ A NOAA apaga a máscara de nuvens após 90 dias. Na referência, as nuvens são 
 
 **Plano Piloto.** Nenhuma área passou do corte. São 43.424 lâmpadas em cerca de 500 áreas, somadas à luz de prédios, comércio e carros: uma rua apagada muda pouco o total visto do espaço. A regra não substitui a vistoria nesses locais.
 
+### Quantos satélites conferem cada área
+
+- **Em uso:** NOAA-20 e NOAA-21. Uma área só entra na vistoria se os dois mostrarem a queda, cada um sozinho. Isso reduziu a lista de 67 para 51 áreas em 29/12/2026.
+- **Controle:** com corte de 10%, 133 pixels caíram no NOAA-20 e só 32 nos dois. Mas 44 subiram nos dois, então a concordância elimina erro de medida e não prova falha.
+- **Suomi NPP:** seria o terceiro, mas parou em 2 de novembro de 2026 ([NASA](https://www.earthdata.nasa.gov/data/alerts-outages/suomi-npp-observations-cease-november-2-2026)).
+- **SDGSAT-1:** imagem noturna de 10 m, gratuita com cadastro. Cobertura de Brasília ainda não confirmada.
+- **FY-3E:** tem canal noturno, mas com pixel provável de 1 km, maior que o atual.
+
+### Geoportal DF
+
+- Não encontrei foto noturna no catálogo. As imagens com data no título vão até 2021 e são diurnas.
+- A camada [Poste](https://metadados.seduh.df.gov.br/geonetwork/srv/api/records/f9542dde-5c59-4610-8b38-5373ffb1a30c) traz identificação do ponto, potência, tipo de luminária e proprietário. Foi recebida da CEB em 2017 e está marcada como obsoleta. Serve para ligar o poste da ANEEL ao código da CEB; não foi baixada porque o servidor do Geoportal não responde a partir daqui.
+- As árvores (686.976 isoladas e 90.990 massas) estão abertas no servidor do Brasília Ambiental e podem indicar postes com risco de copa encobrindo a luz.
+
 ### Horário, tráfego e alinhamento
 
 - NOAA-20 e NOAA-21 passam entre 0h20 e 2h30 (hora de Brasília). Não encontrei satélite diário gratuito que passe às 3h ou 4h.

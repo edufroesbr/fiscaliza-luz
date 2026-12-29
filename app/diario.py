@@ -27,6 +27,7 @@ REGRAS = ((3, 50), (5, 30))
 
 # Queda persistente, contra a referência da estação seca (ver app/referencia.py).
 PERSISTENTE = (20, 25)  # passagens limpas recentes, queda mínima em %
+CONFIRMAR = 5  # e cada satélite, sozinho, precisa mostrar ao menos esta queda, em %
 OBSERVAR = 10  # queda mínima, em %, em relação aos vizinhos para a área entrar na lista de vistoria
 REFERENCIAS = Path(__file__).resolve().parent / "referencias"
 
@@ -90,15 +91,16 @@ def atualizar(codigo: str, dias: int = DIAS, avisar=lambda feitas, total: None) 
 # ---------- Detecção ----------
 
 
-def carregar(codigo: str, dentro: np.ndarray) -> tuple[list[datetime], np.ndarray]:
-    datas, camadas = [], []
+def carregar(codigo: str, dentro: np.ndarray) -> tuple[list[datetime], np.ndarray, list[str]]:
+    datas, camadas, satelites = [], [], []
     for arquivo in sorted(pasta(codigo).glob("*T*.npz")):
         with np.load(arquivo) as z:
             rad = z["radiancia"]
         if rad.shape == dentro.shape and np.isfinite(rad[dentro]).mean() >= COBERTURA_MIN:
             datas.append(datetime.strptime(arquivo.name[:15], "%Y%m%dT%H%M%S"))
             camadas.append(rad)
-    return datas, np.array(camadas, "float32").reshape(-1, *dentro.shape)
+            satelites.append(arquivo.name[16:19])
+    return datas, np.array(camadas, "float32").reshape(-1, *dentro.shape), satelites
 
 
 def _mediana(a: np.ndarray) -> np.ndarray:
@@ -202,28 +204,41 @@ def detectar(
     return saida
 
 
-def em_observacao(codigo: str, camadas: np.ndarray, j: fontes.Janela, dentro: np.ndarray) -> list[dict]:
+def _ultimas(r: np.ndarray, iluminado: np.ndarray, quantas: int, minimo: int) -> np.ndarray:
+    """Mediana das últimas passagens válidas de cada pixel, com a cidade em 1."""
+    valido = np.isfinite(r)
+    ordem = np.cumsum(valido[::-1], axis=0)[::-1]
+    m = _mediana(np.where(valido & (ordem <= quantas), r, np.nan).reshape(len(r), -1)).reshape(r.shape[1:])
+    m = m / np.nanmedian(m[iluminado])
+    m[~iluminado | (valido.sum(0) < minimo)] = np.nan
+    return m
+
+
+def em_observacao(
+    codigo: str, camadas: np.ndarray, satelites: list[str], j: fontes.Janela, dentro: np.ndarray
+) -> list[dict]:
     """Áreas que perderam brilho em relação aos vizinhos, da maior queda para a menor.
 
+    Cada satélite precisa mostrar a queda sozinho, o que descarta erros de um só deles.
     É uma ordem de prioridade para vistoria, não uma detecção: há quase tantas áreas com
     aumento do mesmo tamanho (ver docs/piloto-brasilia.md).
     """
     referencia = carregar_referencia(codigo, dentro.shape)
-    if referencia is None or not len(camadas):
+    if referencia is None or len(set(satelites)) < 2:
         return []
     with np.load(REFERENCIAS / f"{codigo}.npz") as z:
         tipica = z["local"]
     iluminado = dentro & (referencia >= 10)
     x = camadas - np.array([np.nanpercentile(c[dentro], 10) for c in camadas])[:, None, None]
-    x = x[:, :, :] / _mediana((x / referencia)[:, iluminado].T)[:, None, None]
-    r = alinhar.razoes(x, referencia) / tipica
-    valido = np.isfinite(r)
-    ordem = np.cumsum(valido[::-1], axis=0)[::-1]
-    r = _mediana(np.where(valido & (ordem <= PERSISTENTE[0]), r, np.nan).reshape(len(r), -1)).reshape(dentro.shape)
-    r /= np.nanmedian(r[iluminado])
-    r[~iluminado | (valido.sum(0) < 15)] = np.nan
+    x = x / _mediana((x / referencia)[:, iluminado].T)[:, None, None]
+    razoes = alinhar.razoes(x, referencia) / tipica
+    r = _ultimas(razoes, iluminado, PERSISTENTE[0], 15)
+    queda = r <= 1 - OBSERVAR / 100
+    nomes = np.array(satelites)
+    for s in set(satelites):
+        queda &= _ultimas(razoes[nomes == s], iluminado, 12, 8) <= 1 - CONFIRMAR / 100
     saida = []
-    for linha, coluna in np.argwhere(r <= 1 - OBSERVAR / 100):
+    for linha, coluna in np.argwhere(queda):
         saida.append(
             {
                 "pixels": [f"{j.linha + linha},{j.coluna + coluna}"],
@@ -237,7 +252,7 @@ def em_observacao(codigo: str, camadas: np.ndarray, j: fontes.Janela, dentro: np
 
 def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
     j, dentro = _regiao(codigo)
-    datas, camadas = carregar(codigo, dentro)
+    datas, camadas, satelites = carregar(codigo, dentro)
     d = detectar(camadas, dentro, referencia=carregar_referencia(codigo, dentro.shape))
     quedas = analise.pontos_de_atencao(
         "perda", d["queda"], d["atual"], d["historico"], analise.areas_km2(j), j, maximo=None
@@ -260,7 +275,7 @@ def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
         "locais": len(quedas),
         "sem_poste": todas - len(quedas),
         "quedas": quedas,
-        "observar": em_observacao(codigo, camadas, j, dentro),
+        "observar": em_observacao(codigo, camadas, satelites, j, dentro),
         "mapas": (j, d.get("mapa_antes"), d.get("mapa_depois")),
     }
     # Queda só contra a estação seca é indício fraco: entra na lista de vistoria, sem chamado.
