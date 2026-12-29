@@ -51,9 +51,23 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 ### Depois
 
 - [ ] Piloto em uma região administrativa, com a CEB IPES e o GDF
-- [ ] Registro automático de chamados, só com autorização formal da CEB IPES
 - [ ] Cruzar com a base de árvores do Brasília Ambiental, para indicar copa sobre a luz
 - [ ] Levar para outros municípios
+
+## Objetivo final: chamado automático no Ilumina DF
+
+Identificar o poste apagado, achar o código dele no Ilumina DF (a plaqueta) e registrar o chamado sem redigitar nada.
+
+| Etapa                                    | Situação                                                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1. Achar a área com suspeita             | Feito, todo dia                                                                                |
+| 2. Confirmar o poste apagado no local    | Feito na ronda, por uma pessoa                                                                 |
+| 3. Ligar o poste ao código do Ilumina DF | Falta. Depende do cadastro da CEB IPES; até lá, só com a plaqueta anotada à mão                |
+| 4. Montar o pedido                       | Feito: texto pronto, com local e defeito                                                       |
+| 5. Enviar e receber o protocolo          | Manual. O envio automático depende de autorização e acesso técnico da CEB IPES, já solicitados |
+| 6. Acompanhar até o reparo               | Falta. Depende do mesmo acesso                                                                 |
+
+Regras: suspeita do satélite, sozinha, não abre chamado; cada poste só gera um chamado por vez; nada é enviado sem a autorização da CEB IPES, porque os termos do sistema proíbem engenharia reversa.
 
 ## Como saber se está funcionando
 
