@@ -50,6 +50,15 @@ A NOAA apaga a máscara de nuvens após 90 dias. Na referência, as nuvens são 
 - **SDGSAT-1:** imagem noturna de 10 m, gratuita com cadastro. Cobertura de Brasília ainda não confirmada.
 - **FY-3E:** tem canal noturno, mas com pixel provável de 1 km, maior que o atual.
 
+### A base da ANEEL não mostra todos os postes do Plano Piloto
+
+Conferência em 29/12/2026, na SEPN 505, Bloco A, com uma tela do Ilumina DF alinhada às ruas oficiais do Geoportal: o aplicativo mostra 20 postes em um raio de 84 m; a base da ANEEL traz 3.
+
+- No Plano Piloto, 52% das lâmpadas estão somadas em pontos com 5 ou mais (até 134 em um só). No resto do DF, 3%. A causa provável é a rede subterrânea: a ANEEL registra o ponto de ligação do circuito, não cada poste.
+- **Efeito na ronda:** muitos postes do Plano Piloto não aparecem no mapa.
+- **Efeito no satélite:** a contagem de lâmpadas por área fica deslocada ali, e uma queda real pode ser descartada por "não haver poste".
+- É uma amostra de um lugar só. A camada "Poste" do Geoportal, de 2017, pode suprir a falta.
+
 ### Satélites brasileiros e militares
 
 | Satélite                       | De quem é                    | Serve?                                                                                                                                                  |

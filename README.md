@@ -46,7 +46,7 @@ O computador precisa estar ligado nesse horário. Uma noite perdida é recuperad
 
 ### Ronda no celular
 
-Página em [`docs/ronda`](docs/ronda) para achar o poste exato: mostra os 204 mil postes ao redor da sua posição, registra o problema com um toque e gera o texto para o Ilumina DF. Também lista as áreas que perderam brilho no satélite. Os registros ficam só no aparelho.
+Página em [`docs/ronda`](docs/ronda) para achar o poste exato: mostra os postes da base da ANEEL ao redor da sua posição (204 mil no DF, mas incompleta no Plano Piloto: ver [piloto](docs/piloto-brasilia.md)), registra o problema com um toque e gera o texto para o Ilumina DF. Também lista as áreas que perderam brilho no satélite. Os registros ficam só no aparelho.
 
 No ar em <https://www.lexflow.tec.br/fiscaliza-luz/> depois da instalação descrita em [`implantacao`](implantacao/README.md). Rodando na sua máquina: `/ronda/`. Para refazer os postes: `python -m app.exportar_ronda`.
 
