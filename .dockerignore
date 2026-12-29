@@ -6,3 +6,4 @@
 !.dados/iluminacao.db
 !.dados/diario
 **/__pycache__
+**/*.env

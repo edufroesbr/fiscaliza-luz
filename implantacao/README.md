@@ -23,6 +23,20 @@ Para uma versão específica ou para voltar atrás: `sh /root/fiscaliza-luz.sh p
 - Se o contêiner do Caddy for recriado ou o Caddyfile for substituído em uma atualização do LexFlow, rode o instalador de novo.
 - **Senha:** aparece uma vez, no fim da primeira instalação. Para trocar, apague do Caddyfile as linhas entre `# fiscaliza-luz: inicio` e `# fiscaliza-luz: fim` e rode o instalador.
 
+## Postes do Geoportal DF, com o seu login
+
+As pastas "Imagens" e "Institucional" do Geoportal só abrem com usuário. O programa abaixo roda no servidor, lê a senha de um arquivo local e baixa a camada de postes, se a sua conta tiver acesso.
+
+```bash
+cd /opt/fiscaliza-luz
+curl -fsSLO https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/implantacao/geoportal.py
+(umask 077; printf 'GEOPORTAL_USUARIO=\nGEOPORTAL_SENHA=\n' > geoportal.env)
+nano geoportal.env
+python3 geoportal.py
+```
+
+A senha fica só em `/opt/fiscaliza-luz/geoportal.env`, legível apenas pelo root, e é enviada só ao Geoportal. A lista do que a conta enxerga fica em `geoportal-camadas.txt`. Ao terminar, apague a senha: `rm geoportal.env`.
+
 ## Remover
 
 ```bash

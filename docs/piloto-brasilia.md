@@ -67,7 +67,7 @@ Fontes: [INPE no AWS](https://registry.opendata.aws/cbers/), [satélites brasile
 ### Geoportal DF
 
 - Não encontrei foto noturna no catálogo. As imagens com data no título vão até 2021 e são diurnas.
-- A camada [Poste](https://metadados.seduh.df.gov.br/geonetwork/srv/api/records/f9542dde-5c59-4610-8b38-5373ffb1a30c) traz identificação do ponto, potência, tipo de luminária e proprietário. Foi recebida da CEB em 2017 e está marcada como obsoleta. Serve para ligar o poste da ANEEL ao código da CEB; não foi baixada porque o servidor do Geoportal não responde a partir daqui.
+- A camada [Poste](https://metadados.seduh.df.gov.br/geonetwork/srv/api/records/f9542dde-5c59-4610-8b38-5373ffb1a30c) traz identificação do ponto, potência, tipo de luminária e proprietário. Foi recebida da CEB em 2017 e está marcada como obsoleta. Serve para ligar o poste da ANEEL ao código da CEB. Ela não está entre as 493 camadas públicas do serviço; as pastas "Imagens" e "Institucional" exigem login (ver `implantacao/geoportal.py`).
 - As árvores (686.976 isoladas e 90.990 massas) estão abertas no servidor do Brasília Ambiental e podem indicar postes com risco de copa encobrindo a luz.
 
 ### Horário, tráfego e alinhamento
