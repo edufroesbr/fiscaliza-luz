@@ -44,6 +44,26 @@ A primeira execução lê 90 noites e baixa cerca de 3,5 GB no caso de Brasília
 
 O computador precisa estar ligado nesse horário. Uma noite perdida é recuperada na execução seguinte. O alerta indica uma área de cerca de 460 m, não o poste. Importe os postes antes: quedas em locais sem poste cadastrado são ignoradas.
 
+### Alerta automático no GitHub
+
+O fluxo [`alerta-diario.yml`](.github/workflows/alerta-diario.yml) roda todo dia por volta das 8h07 (horário de Brasília), sem depender do seu computador. Cada área com queda vira uma [issue](https://github.com/edufroesbr/fiscaliza-luz/issues?q=label%3Aalerta-satelite) com:
+
+- foto diurna recente do Sentinel-2, com a área e os postes marcados;
+- brilho noturno antes e depois;
+- texto pronto para colar no Ilumina DF.
+
+Uma área com issue aberta não gera outra. Depois de fechada, ela volta a ser vigiada em 30 dias (**concluída**) ou 90 dias (**não planejada**, quando não havia falha). As imagens ficam no ramo `alertas`.
+
+Para rodar na hora: **Actions → Alerta diário → Run workflow**. Para ver os arquivos sem publicar:
+
+```bash
+python -m app.publicar 5300108 --simular pasta
+```
+
+O registro no Ilumina DF é feito por você, no app ou no [portal](https://brasilia.cidadeiluminada.com.br). Os termos de uso do sistema proíbem engenharia reversa, e não há API pública. O [pedido à CEB IPES](docs/pedido-ceb-ipes.md) solicita a autorização para integrar.
+
+O GitHub desliga fluxos agendados de repositórios públicos após 60 dias sem atividade. Se isso ocorrer, reative na aba Actions.
+
 ### Piloto em Brasília
 
 A ANEEL publica a base geográfica da distribuidora (BDGD), que inclui os pontos de iluminação pública do Distrito Federal. Este comando baixa e importa os postes, com número de lâmpadas e potência (posição de 31/12/2025):
@@ -71,5 +91,6 @@ Postes e chamados ficam em `.dados/iluminacao.db` (SQLite; mude com `ILUMINACAO_
 
 - Radiância: composições mensais VIIRS DNB (NOAA/Earth Observation Group), acervo [Light Every Night](https://registry.opendata.aws/wb-light-every-night/), do Banco Mundial.
 - Imagens diárias e máscara de nuvens: VIIRS dos satélites [NOAA-20 e NOAA-21](https://registry.opendata.aws/noaa-jpss/), NOAA.
+- Foto diurna: contém dados modificados do [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 - Municípios: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros). Limites: [tbrugz/geodata-br](https://github.com/tbrugz/geodata-br).
 - Mapa de ruas: OpenStreetMap.

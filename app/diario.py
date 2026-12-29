@@ -152,6 +152,14 @@ def detectar(camadas: np.ndarray, dentro: np.ndarray, regras=REGRAS) -> dict[str
         atual[novo], historico[novo], usadas[novo] = np.maximum(agora[novo], 0), antes[novo], k
 
     linhas, colunas = (i[iluminado] for i in np.nonzero(dentro))
+    k = regras[-1][0]
+    saida["mapa_antes"], saida["mapa_depois"] = vazio.copy(), vazio.copy()
+    saida["mapa_antes"][linhas, colunas] = np.where(
+        np.isnan(historico), _mediana(np.where(valido & (ordem > k), x, np.nan)), historico
+    )
+    saida["mapa_depois"][linhas, colunas] = np.where(
+        np.isnan(atual), _mediana(np.where(valido & (ordem <= k), x, np.nan)), atual
+    )
     saida["queda"][linhas[alerta], colunas[alerta]] = True
     saida["atual"][linhas, colunas] = atual
     saida["historico"][linhas, colunas] = historico
@@ -180,6 +188,7 @@ def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
         "locais": len(quedas),
         "sem_poste": todas - len(quedas),
         "quedas": quedas,
+        "mapas": (j, d.get("mapa_antes"), d.get("mapa_depois")),
     }
     if abrir and quedas:
         resultado |= chamados.abrir_por_satelite(
@@ -208,14 +217,14 @@ def situacao(codigo: str) -> dict:
 def executar(codigo: str, regiao: str, dias: int = DIAS, abrir: bool = True, avisar=lambda f, t: None) -> dict:
     erros = atualizar(codigo, dias, avisar)
     r = verificar(codigo, regiao, abrir)
-    r.pop("quedas")
+    detalhes = {"quedas": r.pop("quedas"), "mapas": r.pop("mapas")}
     r |= {
         "estado": "pronto",
         "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "noites_com_erro": len(erros),
     }
     (pasta(codigo) / "resultado.json").write_text(json.dumps(r))
-    return r | {"erros": erros}
+    return r | detalhes | {"erros": erros}
 
 
 def iniciar(codigo: str, regiao: str) -> dict:
