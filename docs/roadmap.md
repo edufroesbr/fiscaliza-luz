@@ -12,7 +12,7 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [x] Lista de áreas para vistoria, só com quedas vistas pelos dois satélites (54 áreas)
 - [x] 204.127 postes da base pública da ANEEL
 - [x] Ronda no celular, com registro de poste fora do mapa e aviso em viadutos e passagens cobertas
-- [x] Site no ar: <https://www.lexflow.tec.br/fiscaliza-luz/>
+- [x] Site no ar, na versão mais recente (`prod-6d04051`): <https://www.lexflow.tec.br/fiscaliza-luz/>
 - [x] Conferência por amostra com o Ilumina DF (SEPN 505 e SQS 111)
 - [x] Levantamento de postes da Seduh-DF recebido e cruzado com a ANEEL, só para análise interna
 - [x] Busca de quedas antigas, com o histórico mensal de 2024 e 2025
@@ -32,7 +32,6 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 
 - [ ] **Vistoriar à noite** os alertas 1 e 2 e as áreas com maior queda, anotando também onde está tudo aceso
 - [ ] Registrar o resultado em cada issue: **concluída** se havia falha, **não planejada** se não havia
-- [ ] Atualizar o servidor para a versão mais recente
 
 ### Quando a Seduh-DF autorizar
 
