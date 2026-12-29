@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import analise, chamados, fontes, noaa
+from . import alinhar, analise, chamados, fontes, noaa
 
 # A NOAA mantém a máscara de nuvens por cerca de 90 dias.
 DIAS = 90
@@ -27,6 +27,7 @@ REGRAS = ((3, 50), (5, 30))
 
 # Queda persistente, contra a referência da estação seca (ver app/referencia.py).
 PERSISTENTE = (20, 25)  # passagens limpas recentes, queda mínima em %
+OBSERVAR = 10  # queda mínima, em %, em relação aos vizinhos para a área entrar na lista de vistoria
 REFERENCIAS = Path(__file__).resolve().parent / "referencias"
 
 
@@ -201,6 +202,39 @@ def detectar(
     return saida
 
 
+def em_observacao(codigo: str, camadas: np.ndarray, j: fontes.Janela, dentro: np.ndarray) -> list[dict]:
+    """Áreas que perderam brilho em relação aos vizinhos, da maior queda para a menor.
+
+    É uma ordem de prioridade para vistoria, não uma detecção: há quase tantas áreas com
+    aumento do mesmo tamanho (ver docs/piloto-brasilia.md).
+    """
+    referencia = carregar_referencia(codigo, dentro.shape)
+    if referencia is None or not len(camadas):
+        return []
+    with np.load(REFERENCIAS / f"{codigo}.npz") as z:
+        tipica = z["local"]
+    iluminado = dentro & (referencia >= 10)
+    x = camadas - np.array([np.nanpercentile(c[dentro], 10) for c in camadas])[:, None, None]
+    x = x[:, :, :] / _mediana((x / referencia)[:, iluminado].T)[:, None, None]
+    r = alinhar.razoes(x, referencia) / tipica
+    valido = np.isfinite(r)
+    ordem = np.cumsum(valido[::-1], axis=0)[::-1]
+    r = _mediana(np.where(valido & (ordem <= PERSISTENTE[0]), r, np.nan).reshape(len(r), -1)).reshape(dentro.shape)
+    r /= np.nanmedian(r[iluminado])
+    r[~iluminado | (valido.sum(0) < 15)] = np.nan
+    saida = []
+    for linha, coluna in np.argwhere(r <= 1 - OBSERVAR / 100):
+        saida.append(
+            {
+                "pixels": [f"{j.linha + linha},{j.coluna + coluna}"],
+                "lat": round(j.norte - (linha + 0.5) * fontes.RES, 5),
+                "lon": round(j.oeste + (coluna + 0.5) * fontes.RES, 5),
+                "queda_pct": round(float(1 - r[linha, coluna]) * 100, 1),
+            }
+        )
+    return sorted(saida, key=lambda q: -q["queda_pct"])
+
+
 def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
     j, dentro = _regiao(codigo)
     datas, camadas = carregar(codigo, dentro)
@@ -226,13 +260,16 @@ def verificar(codigo: str, regiao: str, abrir: bool = True) -> dict:
         "locais": len(quedas),
         "sem_poste": todas - len(quedas),
         "quedas": quedas,
+        "observar": em_observacao(codigo, camadas, j, dentro),
         "mapas": (j, d.get("mapa_antes"), d.get("mapa_depois")),
     }
-    if abrir and quedas:
+    # Queda só contra a estação seca é indício fraco: entra na lista de vistoria, sem chamado.
+    recentes = [q for q in quedas if not q["persistente"]]
+    if abrir and recentes:
         resultado |= chamados.abrir_por_satelite(
             regiao,
             {"tipo": "diario", "ate": f"{datas[-1]:%Y-%m-%d}"},
-            quedas,
+            recentes,
             status="a confirmar",
         )
     return resultado
@@ -255,7 +292,7 @@ def situacao(codigo: str) -> dict:
 def executar(codigo: str, regiao: str, dias: int = DIAS, abrir: bool = True, avisar=lambda f, t: None) -> dict:
     erros = atualizar(codigo, dias, avisar)
     r = verificar(codigo, regiao, abrir)
-    detalhes = {"quedas": r.pop("quedas"), "mapas": r.pop("mapas")}
+    detalhes = {"quedas": r.pop("quedas"), "mapas": r.pop("mapas"), "observar": r.pop("observar")}
     r |= {
         "estado": "pronto",
         "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),

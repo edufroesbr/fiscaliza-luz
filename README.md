@@ -44,9 +44,15 @@ A primeira execução lê 90 noites e baixa cerca de 3,5 GB no caso de Brasília
 
 O computador precisa estar ligado nesse horário. Uma noite perdida é recuperada na execução seguinte. O alerta indica uma área de cerca de 460 m, não o poste. Importe os postes antes: quedas em locais sem poste cadastrado são ignoradas.
 
+### Ronda no celular
+
+Página em [`docs/ronda`](docs/ronda) para achar o poste exato: mostra os 204 mil postes ao redor da sua posição, registra o problema com um toque e gera o texto para o Ilumina DF. Também lista as áreas que perderam brilho no satélite. Os registros ficam só no aparelho.
+
+Para publicar: **Settings → Pages → Deploy from a branch → `main`, pasta `/docs`**. O endereço passa a ser <https://edufroesbr.github.io/fiscaliza-luz/ronda/>. Para refazer os postes: `python -m app.exportar_ronda`.
+
 ### Referência da estação seca
 
-Brasília já vem com uma referência de brilho feita com 98 passagens da seca de 2026. Ela revela quedas menores ou anteriores aos 90 dias. Para outro município, ou para refazer a cada ano:
+Brasília já vem com uma referência de brilho feita com 201 passagens da seca de 2026. Ela revela quedas menores ou anteriores aos 90 dias, que entram na lista de vistoria da ronda, sem abrir chamado. Para outro município, ou para refazer a cada ano:
 
 ```bash
 python -m app.referencia 5300108 --inicio 2026-06-01 --fim 2026-09-24

@@ -1,0 +1,391 @@
+'use strict';
+
+// Os registros ficam só neste aparelho (localStorage). Nada é enviado a servidor algum.
+const GRAUS = 0.02; // lado do bloco de postes; o mesmo valor está em app/exportar_ronda.py
+const ZOOM_POSTES = 16;
+const AREAS = 'https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/alertas/areas.json';
+const PORTAL = 'https://brasilia.cidadeiluminada.com.br';
+const CHAVE = 'ronda-registros';
+const PROBLEMAS = {
+  apagada: 'Lâmpada apagada',
+  piscando: 'Lâmpada piscando',
+  dia: 'Lâmpada acesa durante o dia',
+  arvore: 'Árvore encobrindo a luz',
+  dano: 'Poste ou luminária danificado',
+};
+
+const $ = (id) => document.getElementById(id);
+const mapa = L.map('mapa', { preferCanvas: true, zoomControl: false }).setView(
+  [-15.7942, -47.8825],
+  16
+);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 20,
+  maxNativeZoom: 19,
+  attribution: '© OpenStreetMap | Postes: ANEEL | Brilho: NOAA',
+}).addTo(mapa);
+
+let registros = ler();
+const camadaAreas = L.layerGroup().addTo(mapa);
+const camadaPostes = L.layerGroup().addTo(mapa);
+const camadaRegistros = L.layerGroup().addTo(mapa);
+
+function ler() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function gravar() {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(registros));
+  } catch {
+    avisar('Não foi possível guardar neste aparelho. Copie a lista antes de fechar.');
+  }
+  desenharRegistros();
+}
+
+let relogio;
+function avisar(texto, segundos = 4) {
+  clearTimeout(relogio);
+  $('aviso').textContent = texto;
+  $('aviso').hidden = !texto;
+  if (texto && segundos) relogio = setTimeout(() => ($('aviso').hidden = true), segundos * 1000);
+}
+
+function criar(tag, texto, props = {}) {
+  return Object.assign(document.createElement(tag), { textContent: texto }, props);
+}
+
+function abrirPainel(titulo, ...nos) {
+  $('titulo').textContent = titulo;
+  $('conteudo').replaceChildren(...nos);
+  $('painel').hidden = false;
+  $('painel').scrollTop = 0;
+}
+
+// ---------- Postes ----------
+
+const blocos = new Map();
+const indice = fetch('postes/indice.json')
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+  .then((nomes) => new Set(nomes));
+indice.catch(() => avisar('Não foi possível carregar os postes. Verifique a conexão.', 0));
+
+function carregarBloco(nome) {
+  if (!blocos.has(nome)) {
+    const pedido = fetch(`postes/${nome}.json`).then((r) => {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    });
+    pedido.catch(() => blocos.delete(nome));
+    blocos.set(nome, pedido);
+  }
+  return blocos.get(nome);
+}
+
+let vez = 0;
+async function desenharPostes() {
+  const atual = ++vez;
+  if (mapa.getZoom() < ZOOM_POSTES) {
+    camadaPostes.clearLayers();
+    avisar('Aproxime o mapa para ver os postes.');
+    return;
+  }
+  const vista = mapa.getBounds().pad(0.2);
+  const nomes = [];
+  for (let a = Math.floor(vista.getSouth() / GRAUS); a <= Math.floor(vista.getNorth() / GRAUS); a++)
+    for (let b = Math.floor(vista.getWest() / GRAUS); b <= Math.floor(vista.getEast() / GRAUS); b++)
+      nomes.push(`${a}_${b}`);
+  try {
+    const existentes = await indice;
+    const listas = await Promise.all(nomes.filter((n) => existentes.has(n)).map(carregarBloco));
+    if (atual !== vez) return;
+    camadaPostes.clearLayers();
+    const raio = mapa.getZoom() >= 18 ? 11 : 8;
+    for (const lista of listas)
+      for (let i = 0; i < lista.length; i += 3) {
+        const ponto = [lista[i] / 1e5, lista[i + 1] / 1e5];
+        if (!vista.contains(ponto)) continue;
+        L.circleMarker(ponto, {
+          radius: raio,
+          color: '#111',
+          weight: 1.5,
+          fillColor: '#ffd60a',
+          fillOpacity: 0.95,
+        })
+          .on('click', () => escolher(ponto, lista[i + 2]))
+          .addTo(camadaPostes);
+      }
+    camadaRegistros.eachLayer((c) => c.bringToFront());
+  } catch {
+    if (atual === vez) avisar('Falha ao carregar os postes. Mova o mapa para tentar de novo.');
+  }
+}
+
+function escolher(ponto, lampadas) {
+  const [lat, lon] = ponto;
+  const opcoes = criar('div', '', { className: 'opcoes' });
+  for (const [tipo, nome] of Object.entries(PROBLEMAS)) {
+    opcoes.append(
+      criar('button', nome, {
+        type: 'button',
+        className: tipo === 'apagada' ? 'principal' : '',
+        onclick: () => {
+          registros = registros.filter((r) => r.lat !== lat || r.lon !== lon);
+          registros.push({ lat, lon, tipo, quando: new Date().toISOString(), protocolo: '' });
+          $('painel').hidden = true;
+          gravar();
+          avisar(`Registrado: ${nome.toLowerCase()}.`);
+        },
+      })
+    );
+  }
+  const texto =
+    lampadas > 1
+      ? `Poste com ${lampadas} lâmpadas. O que você viu?`
+      : 'O que você viu neste poste?';
+  abrirPainel('Registrar poste', criar('p', texto, { className: 'nota' }), opcoes);
+}
+
+// ---------- Registros ----------
+
+const lugar = (r) => `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}`;
+const quando = (r) =>
+  new Date(r.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const mapaExterno = (lat, lon) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+const texto = (r) =>
+  `${PROBLEMAS[r.tipo]}. Visto no local em ${quando(r)}. Posição do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
+
+function desenharRegistros() {
+  $('total').textContent = registros.length;
+  camadaRegistros.clearLayers();
+  for (const r of registros)
+    L.circleMarker([r.lat, r.lon], {
+      radius: 12,
+      color: '#fff',
+      weight: 3,
+      fillColor: r.protocolo ? '#2e9e5b' : '#e5342b',
+      fillOpacity: 1,
+    })
+      .on('click', abrirRegistros)
+      .addTo(camadaRegistros);
+}
+
+async function copiar(conteudo) {
+  try {
+    await navigator.clipboard.writeText(conteudo);
+    avisar('Texto copiado.');
+  } catch {
+    window.prompt('Copie o texto:', conteudo);
+  }
+}
+
+function abrirRegistros() {
+  if (!registros.length) {
+    abrirPainel(
+      'Meus registros',
+      criar('p', 'Nenhum ainda. Toque em um poste do mapa para registrar.')
+    );
+    return;
+  }
+  const topo = criar('div', '', { className: 'linha' });
+  topo.append(
+    criar('button', 'Compartilhar lista', {
+      type: 'button',
+      className: 'principal',
+      onclick: compartilhar,
+    }),
+    criar('a', 'Abrir portal da CEB', {
+      className: 'botao',
+      href: PORTAL,
+      target: '_blank',
+      rel: 'noopener',
+    })
+  );
+  const nota = criar(
+    'p',
+    'No Ilumina DF, escolha Plaqueta, toque no mesmo poste e cole o texto. Os registros ficam só neste aparelho.',
+    { className: 'nota' }
+  );
+  const itens = [...registros].reverse().map((r) => {
+    const item = criar('div', '', { className: 'item' });
+    const linha = criar('div', '', { className: 'linha' });
+    linha.append(
+      criar('button', 'Copiar texto', { type: 'button', onclick: () => copiar(texto(r)) }),
+      criar('button', 'Ver', { type: 'button', onclick: () => irPara([r.lat, r.lon], 18) }),
+      criar('button', r.protocolo ? 'Mudar protocolo' : 'Anotar protocolo', {
+        type: 'button',
+        onclick: () => {
+          const p = window.prompt('Protocolo da CEB:', r.protocolo);
+          if (p === null) return;
+          r.protocolo = p.trim();
+          gravar();
+          abrirRegistros();
+        },
+      }),
+      criar('button', 'Apagar', {
+        type: 'button',
+        onclick: () => {
+          if (!window.confirm('Apagar este registro?')) return;
+          registros = registros.filter((x) => x !== r);
+          gravar();
+          abrirRegistros();
+        },
+      })
+    );
+    const protocolo = r.protocolo ? ` Protocolo ${r.protocolo}.` : '';
+    item.append(criar('p', `${PROBLEMAS[r.tipo]}, ${quando(r)}. ${lugar(r)}.${protocolo}`), linha);
+    return item;
+  });
+  abrirPainel('Meus registros', topo, nota, ...itens);
+}
+
+async function compartilhar() {
+  const lista = registros.map(
+    (r, i) => `${i + 1}. ${texto(r)}${r.protocolo ? ` Protocolo ${r.protocolo}.` : ''}`
+  );
+  const conteudo = `Iluminação pública: ${registros.length} poste(s) com problema\n\n${lista.join('\n')}`;
+  if (!navigator.share) return copiar(conteudo);
+  try {
+    await navigator.share({ text: conteudo });
+  } catch (e) {
+    if (e.name !== 'AbortError') copiar(conteudo);
+  }
+}
+
+// ---------- Áreas para vistoria ----------
+
+const areas = fetch(AREAS).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
+const centro = (a) =>
+  L.latLngBounds(
+    a.quadros.map(([o, s, l, n]) => L.latLngBounds([s, o], [n, l]).getCenter())
+  ).getCenter();
+
+areas
+  .then(({ areas: lista }) => {
+    for (const a of lista)
+      for (const [oeste, sul, leste, norte] of a.quadros)
+        L.rectangle(
+          [
+            [sul, oeste],
+            [norte, leste],
+          ],
+          {
+            color: a.recente ? '#e5342b' : '#e67700',
+            weight: 2,
+            fillOpacity: 0.06,
+            interactive: false,
+          }
+        ).addTo(camadaAreas);
+  })
+  .catch(() => {});
+
+async function abrirAreas() {
+  let dados;
+  try {
+    dados = await areas;
+  } catch {
+    abrirPainel(
+      'Áreas para vistoria',
+      criar('p', 'A lista do dia não está disponível agora. Os postes funcionam normalmente.')
+    );
+    return;
+  }
+  const aqui = mapa.getCenter();
+  const lista = dados.areas
+    .map((a) => ({ ...a, c: centro(a) }))
+    .map((a) => ({ ...a, km: aqui.distanceTo(a.c) / 1000 }));
+  lista.sort((a, b) => a.km - b.km);
+  const nota = criar(
+    'p',
+    `Locais que perderam brilho no satélite até ${new Date(`${dados.ate}Z`).toLocaleDateString('pt-BR')}, dos mais próximos aos mais distantes. São indícios: muitos podem não ter falha.`,
+    { className: 'nota' }
+  );
+  const itens = lista.slice(0, 30).map((a) => {
+    const item = criar('div', '', { className: 'item' });
+    const linha = criar('div', '', { className: 'linha' });
+    linha.append(
+      criar('button', 'Ver no mapa', { type: 'button', onclick: () => irPara(a.c, 16) }),
+      criar('a', 'Traçar rota', {
+        className: 'botao',
+        target: '_blank',
+        rel: 'noopener',
+        href: `https://www.google.com/maps/dir/?api=1&destination=${a.c.lat.toFixed(5)},${a.c.lng.toFixed(5)}`,
+      })
+    );
+    const km = a.km.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    item.append(
+      criar(
+        'p',
+        `A ${km} km: queda de ${a.queda_pct}%, ${a.lampadas} lâmpadas.${a.recente ? ' Queda recente.' : ''}`
+      ),
+      linha
+    );
+    return item;
+  });
+  abrirPainel('Áreas para vistoria', nota, ...itens);
+}
+
+function irPara(ponto, zoom) {
+  $('painel').hidden = true;
+  parar();
+  mapa.setView(ponto, zoom);
+}
+
+// ---------- Posição ----------
+
+let vigia = null;
+let eu = null;
+
+function parar() {
+  if (vigia !== null) navigator.geolocation.clearWatch(vigia);
+  vigia = null;
+  $('seguir').setAttribute('aria-pressed', 'false');
+}
+
+function seguir() {
+  if (vigia !== null) return parar();
+  if (!navigator.geolocation) return avisar('Este aparelho não informa a posição.');
+  $('seguir').setAttribute('aria-pressed', 'true');
+  avisar('Buscando sua posição…', 0);
+  let primeira = true;
+  vigia = navigator.geolocation.watchPosition(
+    ({ coords }) => {
+      const ponto = [coords.latitude, coords.longitude];
+      if (!eu)
+        eu = L.circleMarker(ponto, {
+          radius: 9,
+          color: '#fff',
+          weight: 3,
+          fillColor: '#1c7ed6',
+          fillOpacity: 1,
+          interactive: false,
+        }).addTo(mapa);
+      eu.setLatLng(ponto);
+      if (primeira) avisar('');
+      mapa.setView(ponto, primeira ? Math.max(18, mapa.getZoom()) : mapa.getZoom());
+      primeira = false;
+    },
+    (e) => {
+      parar();
+      avisar(
+        e.code === 1
+          ? 'Permita o acesso à localização para usar este botão.'
+          : 'Posição indisponível. Tente ao ar livre.'
+      );
+    },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+  );
+}
+
+$('seguir').onclick = seguir;
+$('fechar').onclick = () => ($('painel').hidden = true);
+$('abrir-registros').onclick = abrirRegistros;
+$('abrir-areas').onclick = abrirAreas;
+mapa.on('dragstart', parar);
+mapa.on('moveend', desenharPostes);
+desenharRegistros();
+desenharPostes();

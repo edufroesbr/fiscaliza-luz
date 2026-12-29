@@ -36,11 +36,19 @@ Com só 90 dias de histórico, uma área apagada há mais tempo parece normal. P
 - Corte: mediana 25% menor, com ao menos 80% das passagens recentes 10% abaixo da referência.
 - Quedas simuladas detectadas: 18% das de 20%, 48% das de 25%, 80% das de 30%, 98% das de 40%.
 - Áreas apontadas sem falha conhecida: 0,45%. Parte pode ser falha real, parte é efeito da estação (vegetação, poeira).
-- Só vira chamado onde há ao menos 10 lâmpadas públicas.
+- **Controle:** há 16 áreas com queda de 25% ou mais e 25 com aumento equivalente. Obras novas explicam parte dos aumentos, mas o equilíbrio mostra que a regra sozinha não prova falha. Por isso ela só alimenta a lista de vistoria, sem abrir chamado.
 
 A NOAA apaga a máscara de nuvens após 90 dias. Na referência, as nuvens são separadas pela nitidez do desenho das luzes.
 
 **Plano Piloto.** Nenhuma área passou do corte. São 43.424 lâmpadas em cerca de 500 áreas, somadas à luz de prédios, comércio e carros: uma rua apagada muda pouco o total visto do espaço. A regra não substitui a vistoria nesses locais.
+
+### Horário, tráfego e alinhamento
+
+- NOAA-20 e NOAA-21 passam entre 0h20 e 2h30 (hora de Brasília). Não encontrei satélite diário gratuito que passe às 3h ou 4h.
+- O tráfego não é a limitação: no Plano Piloto, o brilho em relação ao resto do DF é igual em fins de semana e dias úteis, e varia só 2% entre as passagens antes de 0h54 e as depois de 2h06.
+- Alinhar cada passagem com a referência, usando os vizinhos (`app/alinhar.py`), reduz a oscilação por noite de 11,6% para 8,1% no Plano Piloto.
+- Mesmo assim, com corte de 10%, apagar 5 das cerca de 91 lâmpadas de uma área é percebido em 11% dos casos; 10 lâmpadas, em 62%; 20 lâmpadas, em 97%. A conta é otimista: supõe que toda a luz seja pública.
+- A CEB registrou 5.209 ocorrências no Plano Piloto de julho a setembro de 2026 ([fonte](https://soubrasilia.com/ceb-ipes-20980-atendimentos-iluminacao-julho-setembro-2026-como-pedir-conserto-155/)), e cada furto de cabo tem em média 164 m, cerca de 5 postes ([fonte](https://soubrasilia.com/ceb-iluminacao-passagens-subterraneas-eixao-asa-norte/)). A maioria deve ficar abaixo do que este satélite enxerga; daí a ronda no celular.
 
 **Base da CEB.** Em uma consulta comum ao portal, 20 pontos da CEB foram comparados com a base da ANEEL: metade a até 12 m, os demais a até 61 m. Os termos do sistema proíbem copiar o conteúdo, por isso o cadastro completo foi solicitado no pedido formal.
 

@@ -2,7 +2,7 @@
 
 Uso: python -m app.referencia 5300108 --inicio 2026-06-01 --fim 2026-09-24
 
-Baixa cerca de 4 GB. A NOAA só guarda a máscara de nuvens por 90 dias; aqui as nuvens
+Baixa cerca de 8 GB. A NOAA só guarda a máscara de nuvens por 90 dias; aqui as nuvens
 são separadas comparando o desenho das luzes de cada passagem com as composições mensais.
 """
 
@@ -15,7 +15,7 @@ from functools import partial
 import numpy as np
 from scipy.ndimage import uniform_filter
 
-from . import diario, fontes, noaa
+from . import alinhar, diario, fontes, noaa
 
 
 def modelo_mensal(j: fontes.Janela, meses: int = 12) -> np.ndarray:
@@ -47,8 +47,8 @@ def sem_nuvens(rad: np.ndarray, modelo: np.ndarray, dentro: np.ndarray, lado: in
     return np.where(bom, rad, np.nan)
 
 
-def combinar(passagens: list[np.ndarray], modelo: np.ndarray, dentro: np.ndarray) -> np.ndarray:
-    """Mediana das passagens, descontados o luar e o brilho geral de cada noite."""
+def combinar(passagens: list[np.ndarray], modelo: np.ndarray, dentro: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Mediana das passagens, sem o luar e o brilho geral da noite, e a razão local típica."""
     iluminado = dentro & (modelo >= 10)
     camadas = []
     for rad in passagens:
@@ -61,12 +61,14 @@ def combinar(passagens: list[np.ndarray], modelo: np.ndarray, dentro: np.ndarray
     if len(camadas) < 20:
         raise SystemExit(f"Só {len(camadas)} passagens limpas: amplie o período.")
     print(f"Passagens aproveitadas: {len(camadas)}.")
-    return np.nanmedian(camadas, axis=0).astype("float32")
+    referencia = np.nanmedian(camadas, axis=0).astype("float32")
+    local = np.nanmedian(alinhar.razoes(np.array(camadas), referencia), axis=0)
+    return referencia, local.astype("float32")
 
 
-def _noite(j: fontes.Janela, noite: date) -> list[np.ndarray]:
+def _noite(j: fontes.Janela, noite: date, satelite: str) -> list[np.ndarray]:
     try:
-        return noaa.radiancias_brutas("n20", noite, j)
+        return noaa.radiancias_brutas(satelite, noite, j)
     except (fontes.ErroFonte, OSError, KeyError):
         return []
 
@@ -79,13 +81,14 @@ def main():
     args = p.parse_args()
     j, dentro = diario._regiao(args.codigo)
     modelo = modelo_mensal(j)
-    noites = [args.inicio + timedelta(days=n) for n in range((args.fim - args.inicio).days + 1)]
+    dias = range((args.fim - args.inicio).days + 1)
+    tarefas = [(args.inicio + timedelta(days=n), s) for n in dias for s in noaa.SATELITES]
     with ProcessPoolExecutor(8, mp_context=multiprocessing.get_context("spawn")) as grupo:
-        passagens = [x for lote in grupo.map(partial(_noite, j), noites) for x in lote]
+        passagens = [x for lote in grupo.map(partial(_noite, j), *zip(*tarefas)) for x in lote]
     diario.REFERENCIAS.mkdir(exist_ok=True)
     destino = diario.REFERENCIAS / f"{args.codigo}.npz"
-    radiancia = combinar(passagens, modelo, dentro)
-    np.savez_compressed(destino, radiancia=radiancia, periodo=f"{args.inicio} a {args.fim}")
+    radiancia, local = combinar(passagens, modelo, dentro)
+    np.savez_compressed(destino, radiancia=radiancia, local=local, periodo=f"{args.inicio} a {args.fim}")
     print(destino)
 
 

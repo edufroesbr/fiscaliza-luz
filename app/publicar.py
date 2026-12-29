@@ -6,6 +6,7 @@ Uso: python -m app.publicar 5300108 --simular pasta   (gera os arquivos sem publ
 
 import argparse
 import base64
+import json
 import os
 import re
 import sys
@@ -113,6 +114,25 @@ def _lampadas(queda: dict) -> int:
     return sum(p["lampadas"] or 1 for p in _postes(queda["pixels"]))
 
 
+def areas_para_vistoria(quedas: list[dict], observar: list[dict]) -> list[dict]:
+    """Lista para a ronda no celular: uma entrada por área com luz pública, sem repetir pixels."""
+    saida, vistos = [], set()
+    for q in quedas + observar:
+        lampadas = _lampadas(q)
+        if lampadas < POUCAS_LAMPADAS or vistos & set(q["pixels"]):
+            continue
+        vistos |= set(q["pixels"])
+        saida.append(
+            {
+                "quadros": [[round(x, 5) for x in imagens.area([p], 0)] for p in q["pixels"]],
+                "queda_pct": round(q["queda_pct"]),
+                "lampadas": lampadas,
+                "recente": q.get("persistente") is False,
+            }
+        )
+    return saida
+
+
 def _vizinhos(pixels: list[str]) -> list[str]:
     perto = set()
     for p in pixels:
@@ -188,21 +208,26 @@ def main():
     print(f"Locais com queda: {r['locais']}. Ignorados por não terem poste: {r['sem_poste']}.")
     if len(r["erros"]) > diario.DIAS:
         sys.exit("Mais da metade das noites falhou: verifique o acesso aos dados da NOAA.")
-    if not r["quedas"]:
+    if not r["ultima_util"]:
         return
 
     github = None if args.simular else GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
     issues = github.issues() if github else []
     ocupados = pixels_em_andamento(issues, datetime.now(timezone.utc))
     novas = [q for q in r["quedas"] if not ocupados & set(q["pixels"])]
-    # Primeiro as quedas recentes; entre as persistentes, só onde a luz pública pesa.
-    novas = [q for q in novas if not q["persistente"] or _lampadas(q) >= POUCAS_LAMPADAS]
-    novas.sort(key=lambda q: (q["persistente"], -q["queda_pct"]))
-    print(f"Novos: {len(novas)}. Já em andamento ou com poucas lâmpadas: {len(r['quedas']) - len(novas)}.")
+    # Queda só contra a estação seca é indício fraco: vai para a lista de vistoria, sem issue.
+    novas = [q for q in novas if not q["persistente"]]
+    print(f"Novos: {len(novas)}. Em andamento ou só na lista de vistoria: {len(r['quedas']) - len(novas)}.")
 
     pasta = args.simular or diario.pasta(args.codigo).parent / "imagens"
     pasta.mkdir(parents=True, exist_ok=True)
     ate = datetime.fromisoformat(r["ultima_util"])
+    lista = pasta / "areas.json"
+    areas = areas_para_vistoria(r["quedas"], r["observar"])
+    lista.write_text(json.dumps({"ate": r["ultima_util"], "areas": areas}))
+    print(f"Áreas para vistoria: {len(areas)}.")
+    if github:
+        github.guardar("areas.json", lista)
     # Issues abertas cuja queda continua: refaz as imagens com as noites mais recentes.
     for i in issues:
         caminhos = imagens_da_issue(i["body"]) if i["state"] == "open" else []

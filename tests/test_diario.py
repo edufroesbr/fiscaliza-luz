@@ -135,3 +135,26 @@ def test_filtro_de_nuvens_pela_imagem():
     passagem[:, :20] = 45  # nuvem espessa: some o desenho das luzes
     x = referencia.sem_nuvens(passagem, modelo, dentro)
     assert np.isnan(x[:, :14]).all() and np.isfinite(x[:, 26:]).all()
+
+
+def test_alinhamento_desconta_deslocamento_e_preserva_falha():
+    from app import alinhar
+
+    y, x = np.mgrid[:30, :30]
+    referencia = 40 + 20 * np.sin(x / 3) + 15 * np.cos(y / 4)
+    deslocada = 40 + 20 * np.sin((x + 0.4) / 3) + 15 * np.cos((y - 0.3) / 4)
+    deslocada[15, 15] *= 0.7
+    r = deslocada / alinhar.esperado(deslocada, referencia)
+    assert abs(r[15, 15] - 0.7) < 0.03
+    longe = np.ones_like(r, bool)
+    longe[:3] = longe[-3:] = longe[:, :3] = longe[:, -3:] = longe[12:19, 12:19] = False
+    assert np.abs(r[longe] - 1).max() < 0.05
+
+
+def test_blocos_da_ronda():
+    from app import exportar_ronda
+
+    assert exportar_ronda.blocos([(-15.79001, -47.88, 2), (-15.795, -47.89, None)]) == {
+        "-790_-2394": [-1579001, -4788000, 2],
+        "-790_-2395": [-1579500, -4789000, 1],
+    }

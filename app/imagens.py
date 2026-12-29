@@ -162,7 +162,7 @@ def _moldura(eixo, limites):
     eixo.set_aspect(1 / math.cos(math.radians((sul + norte) / 2)))
 
 
-def _area(pixels: list[str], margem: float) -> tuple[float, float, float, float]:
+def area(pixels: list[str], margem: float) -> tuple[float, float, float, float]:
     cantos = [_celula(p) for p in pixels]
     return (
         min(x for x, _ in cantos) - margem,
@@ -174,7 +174,7 @@ def _area(pixels: list[str], margem: float) -> tuple[float, float, float, float]
 
 def mapa_dos_postes(destino: Path, pixels: list[str], na_area: list[tuple], em_volta: list[tuple]) -> date | None:
     """Foto diurna com a área em alerta e os postes (lat, lon). Devolve a data da foto."""
-    limites = _area(pixels, fontes.RES * 0.45)
+    limites = area(pixels, fontes.RES * 0.45)
     foto = foto_nitida(limites)
     fonte = "Esri, Vantor, Earthstar Geographics"
     if foto is None:
@@ -230,7 +230,7 @@ def antes_e_depois(
     destino: Path, pixels: list[str], antes: np.ndarray, depois: np.ndarray, j: fontes.Janela, queda: float
 ):
     """Brilho noturno típico dos 90 dias e das últimas noites limpas, na mesma escala."""
-    limites = _area(pixels, fontes.RES * 4)
+    limites = area(pixels, fontes.RES * 4)
     extensao = (j.oeste, j.oeste + j.largura * fontes.RES, j.norte - j.altura * fontes.RES, j.norte)
     linhas = slice(max(0, round((j.norte - limites[3]) / fontes.RES)), round((j.norte - limites[1]) / fontes.RES))
     colunas = slice(max(0, round((limites[0] - j.oeste) / fontes.RES)), round((limites[2] - j.oeste) / fontes.RES))
