@@ -2,11 +2,12 @@
 """Entra no Geoportal DF com o seu usuário, lista o que ele permite ver e baixa os postes.
 
 Uso, no servidor: python3 geoportal.py [--camada "Pasta/Servico/MapServer/0"]
-Lê usuário e senha de geoportal.env, na mesma pasta. A senha só é enviada ao próprio Geoportal,
+Pede usuário e senha na tela, ou lê de geoportal.env, na mesma pasta. A senha só é enviada ao próprio Geoportal,
 por HTTPS, e nunca aparece na tela nem nos arquivos gerados. Só faz leitura.
 """
 
 import argparse
+import getpass
 import gzip
 import json
 import os
@@ -55,9 +56,18 @@ def erro(r: dict) -> str:
     return "; ".join([str(e.get("message", "")), *map(str, e.get("details") or [])]) if e else ""
 
 
-def ler_env(arquivo: Path) -> tuple[str, str]:
+def ler_acesso(arquivo: Path) -> tuple[str, str]:
     if not arquivo.exists():
-        sys.exit(f"Crie {arquivo} com GEOPORTAL_USUARIO e GEOPORTAL_SENHA.")
+        if not sys.stdin.isatty():
+            sys.exit("Rode em um terminal, para digitar usuário e senha.")
+        print("Login do Geoportal DF. A senha não aparece enquanto você digita e não fica gravada.")
+        try:
+            usuario, senha = input("Usuário: ").strip(), getpass.getpass("Senha: ")
+        except (EOFError, KeyboardInterrupt):
+            sys.exit("\nCancelado.")
+        if not usuario or not senha:
+            sys.exit("Usuário e senha são obrigatórios.")
+        return usuario, senha
     if os.name == "posix" and arquivo.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
         arquivo.chmod(0o600)
     dados = {}
@@ -150,7 +160,7 @@ def main():
     args = p.parse_args()
     chave = {}
     if not args.sem_login:
-        chave = {"token": entrar(*ler_env(PASTA / "geoportal.env"))}
+        chave = {"token": entrar(*ler_acesso(PASTA / "geoportal.env"))}
         abridor.addheaders = [("Referer", SITE)]
         print("Login aceito.")
     if args.camada:

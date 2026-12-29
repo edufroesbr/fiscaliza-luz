@@ -25,17 +25,15 @@ Para uma versão específica ou para voltar atrás: `sh /root/fiscaliza-luz.sh p
 
 ## Postes do Geoportal DF, com o seu login
 
-As pastas "Imagens" e "Institucional" do Geoportal só abrem com usuário. O programa abaixo roda no servidor, lê a senha de um arquivo local e baixa a camada de postes, se a sua conta tiver acesso.
+As pastas "Imagens" e "Institucional" do Geoportal só abrem com usuário. O programa abaixo roda no servidor, pede o seu login na tela e baixa a camada de postes, se a sua conta tiver acesso.
 
 ```bash
-cd /opt/fiscaliza-luz
-curl -fsSLO https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/implantacao/geoportal.py
-(umask 077; printf 'GEOPORTAL_USUARIO=\nGEOPORTAL_SENHA=\n' > geoportal.env)
-nano geoportal.env
-python3 geoportal.py
+curl -fsSL https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/implantacao/geoportal.py -o /opt/fiscaliza-luz/geoportal.py && python3 /opt/fiscaliza-luz/geoportal.py
 ```
 
-A senha fica só em `/opt/fiscaliza-luz/geoportal.env`, legível apenas pelo root, e é enviada só ao Geoportal. A lista do que a conta enxerga fica em `geoportal-camadas.txt`. Ao terminar, apague a senha: `rm geoportal.env`.
+A senha é enviada só ao Geoportal, não aparece na tela e não fica gravada. A lista do que a conta enxerga fica em `/opt/fiscaliza-luz/geoportal-camadas.txt`, e os postes, em um arquivo `.geojson.gz` na mesma pasta.
+
+Para não digitar toda vez, copie `geoportal.env.example` para `/opt/fiscaliza-luz/geoportal.env`, preencha e apague o arquivo ao terminar.
 
 ## Remover
 
