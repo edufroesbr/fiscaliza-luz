@@ -14,6 +14,8 @@ const PROBLEMAS = {
   arvore: 'Árvore encobrindo a luz',
   dano: 'Poste ou luminária danificado',
 };
+const MAPEAR = 'mapear'; // poste que falta na base, sem defeito visto
+const nomeDo = (tipo) => (tipo === MAPEAR ? 'Poste que falta no mapa' : PROBLEMAS[tipo]);
 
 const $ = (id) => document.getElementById(id);
 const mapa = L.map('mapa', { preferCanvas: true, zoomControl: false }).setView(
@@ -173,7 +175,10 @@ function escolher(ponto, lampadas) {
     }).addTo(marcaNova);
   const [lat, lon] = ponto;
   const opcoes = criar('div', '', { className: 'opcoes' });
-  for (const [tipo, nome] of Object.entries(PROBLEMAS)) {
+  const tipos = Object.keys(PROBLEMAS);
+  if (!lampadas) tipos.push(MAPEAR);
+  for (const tipo of tipos) {
+    const nome = tipo === MAPEAR ? 'Sem defeito visto, só falta no mapa' : PROBLEMAS[tipo];
     opcoes.append(
       criar('button', nome, {
         type: 'button',
@@ -190,7 +195,7 @@ function escolher(ponto, lampadas) {
           });
           fecharPainel();
           gravar();
-          avisar(`Registrado: ${nome.toLowerCase()}.`);
+          avisar(`Registrado: ${nomeDo(tipo).toLowerCase()}.`);
         },
       })
     );
@@ -223,7 +228,7 @@ const quando = (r) =>
   new Date(r.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const mapaExterno = (lat, lon) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
 const texto = (r) =>
-  `${PROBLEMAS[r.tipo]}. Visto no local em ${quando(r)}. Posição ${r.marcado ? 'aproximada ' : ''}do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
+  `${nomeDo(r.tipo)}. Visto no local em ${quando(r)}. Posição ${r.marcado ? 'aproximada ' : ''}do poste: ${lugar(r)} (${mapaExterno(r.lat, r.lon)}).`;
 
 function desenharRegistros() {
   $('total').textContent = registros.length;
@@ -233,7 +238,7 @@ function desenharRegistros() {
       radius: 12,
       color: '#fff',
       weight: 3,
-      fillColor: r.protocolo ? '#2e9e5b' : '#e5342b',
+      fillColor: r.tipo === MAPEAR ? '#1c7ed6' : r.protocolo ? '#2e9e5b' : '#e5342b',
       fillOpacity: 1,
       bubblingMouseEvents: false,
     })
@@ -286,16 +291,20 @@ function abrirRegistros() {
     linha.append(
       criar('button', 'Copiar texto', { type: 'button', onclick: () => copiar(texto(r)) }),
       criar('button', 'Ver', { type: 'button', onclick: () => irPara([r.lat, r.lon], 18) }),
-      criar('button', r.protocolo ? 'Mudar protocolo' : 'Anotar protocolo', {
-        type: 'button',
-        onclick: () => {
-          const p = window.prompt('Protocolo da CEB:', r.protocolo);
-          if (p === null) return;
-          r.protocolo = p.trim();
-          gravar();
-          abrirRegistros();
-        },
-      }),
+      ...(r.tipo === MAPEAR
+        ? []
+        : [
+            criar('button', r.protocolo ? 'Mudar protocolo' : 'Anotar protocolo', {
+              type: 'button',
+              onclick: () => {
+                const p = window.prompt('Protocolo da CEB:', r.protocolo);
+                if (p === null) return;
+                r.protocolo = p.trim();
+                gravar();
+                abrirRegistros();
+              },
+            }),
+          ]),
       criar('button', 'Apagar', {
         type: 'button',
         onclick: () => {
@@ -307,17 +316,33 @@ function abrirRegistros() {
       })
     );
     const protocolo = r.protocolo ? ` Protocolo ${r.protocolo}.` : '';
-    item.append(criar('p', `${PROBLEMAS[r.tipo]}, ${quando(r)}. ${lugar(r)}.${protocolo}`), linha);
+    item.append(criar('p', `${nomeDo(r.tipo)}, ${quando(r)}. ${lugar(r)}.${protocolo}`), linha);
     return item;
   });
   abrirPainel('Meus registros', topo, nota, ...itens);
 }
 
 async function compartilhar() {
-  const lista = registros.map(
-    (r, i) => `${i + 1}. ${texto(r)}${r.protocolo ? ` Protocolo ${r.protocolo}.` : ''}`
-  );
-  const conteudo = `Iluminação pública: ${registros.length} poste(s) com problema\n\n${lista.join('\n')}`;
+  const bloco = (titulo, lista) =>
+    lista.length
+      ? [
+          `${titulo}: ${lista.length} poste(s)\n\n${lista
+            .map(
+              (r, i) => `${i + 1}. ${texto(r)}${r.protocolo ? ` Protocolo ${r.protocolo}.` : ''}`
+            )
+            .join('\n')}`,
+        ]
+      : [];
+  const conteudo = [
+    ...bloco(
+      'Iluminação pública com problema',
+      registros.filter((r) => r.tipo !== MAPEAR)
+    ),
+    ...bloco(
+      'Postes que faltam no mapa',
+      registros.filter((r) => r.tipo === MAPEAR)
+    ),
+  ].join('\n\n');
   if (!navigator.share) return copiar(conteudo);
   try {
     await navigator.share({ text: conteudo });
