@@ -17,8 +17,8 @@
         com o carro parado. Quem dirige não mexe no celular.
       </p>
       <p class="nota">
-        A página grava só a parte de cima da imagem, sem som, e a posição. O arquivo fica neste
-        aparelho até você compartilhar.
+        A página grava só a parte de cima da imagem, sem som, e a posição, por até 15 minutos. O
+        arquivo fica neste aparelho até você enviar ou compartilhar.
       </p>
       <p id="estado" role="status">Câmera e localização desligadas.</p>
       <p id="medidas" class="nota"></p>
@@ -26,7 +26,23 @@
         <button id="gravar" type="button">Ligar câmera</button><a href="./">Voltar ao mapa</a>
       </div>
       <div id="arquivos" class="linha"></div>
+      <section id="envio" hidden>
+        <h2>Enviar para o projeto</h2>
+        <p class="nota">
+          O servidor converte o vídeo, procura os postes e apaga o vídeo e o trajeto. Fica só o
+          resultado de cada poste. Você pode apagar o seu envio nesta página.
+        </p>
+        <label
+          ><input id="autorizo" type="checkbox" /> Gravei sem passageiro no carro e autorizo esse
+          uso.</label
+        >
+        <div class="linha"><button id="enviar" type="button">Enviar gravação</button></div>
+        <progress id="progresso" max="1" value="0" hidden></progress>
+        <p id="resposta" role="status"></p>
+        <ul id="enviados"></ul>
+      </section>
     </main>
     <script src="trajeto.js"></script>
+    <script src="envio.js"></script>
   </body>
 </html>

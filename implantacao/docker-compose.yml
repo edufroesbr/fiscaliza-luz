@@ -7,6 +7,8 @@ services:
     restart: unless-stopped
     volumes:
       - dados:/dados
+      - envios-entrada:/envios/entrada
+      - envios-saida:/envios/saida
     networks:
       - proxy
     read_only: true
@@ -25,8 +27,40 @@ services:
         max-size: 5m
         max-file: '3'
 
+  # Abre os vídeos enviados por voluntários. Sem rede, sem banco e sem senha: um vídeo malicioso fica preso aqui.
+  verificador:
+    image: ${IMAGEM:?defina IMAGEM}
+    container_name: fiscaliza-luz-verificador
+    command: ['python', '-m', 'app.verificador']
+    restart: unless-stopped
+    depends_on:
+      - fiscaliza-luz
+    network_mode: none
+    volumes:
+      - envios-entrada:/envios/entrada:ro
+      - envios-saida:/envios/saida
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.5
+    pids_limit: 32
+    logging:
+      options:
+        max-size: 1m
+        max-file: '2'
+
 volumes:
   dados:
+  envios-entrada:
+  envios-saida:
 
 networks:
   proxy:

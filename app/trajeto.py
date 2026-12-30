@@ -55,8 +55,11 @@ def colunas(lat, lon, rumo, postes, abertura=ABERTURA):
     return np.where(fora, np.nan, col)
 
 
-def avaliar(quadros, pontos, postes, abertura=ABERTURA):
-    """quadros: pares (milissegundos, imagem em tons de cinza). Devolve (vistos, acesos) por poste."""
+def avaliar(quadros, pontos, postes, abertura=ABERTURA, linhas=2):
+    """quadros: pares (milissegundos, imagem em tons de cinza). Devolve (vistos, acesos) por poste.
+
+    linhas: quantos pontos claros na mesma coluna contam como luz; 1 na imagem já reduzida.
+    """
     trechos = caminho(pontos)
     vistos, acesos = np.zeros(len(postes), int), np.zeros(len(postes), int)
     for t, imagem in quadros:
@@ -64,7 +67,7 @@ def avaliar(quadros, pontos, postes, abertura=ABERTURA):
         if onde is None:
             continue
         largura = imagem.shape[1]
-        claro = (imagem >= BRILHO).sum(0) >= 2
+        claro = (imagem >= BRILHO).sum(0) >= linhas
         for i, col in enumerate(colunas(*onde, postes, abertura)):
             if np.isfinite(col):
                 a, b = int((col - FOLGA) * largura), int((col + FOLGA) * largura) + 1

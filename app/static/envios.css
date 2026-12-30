@@ -1,0 +1,28 @@
+body.envios {
+  display: block;
+  overflow: auto;
+}
+.envios main {
+  max-width: 56rem;
+  padding: 1rem;
+  margin: 0 auto;
+}
+.envios h2 {
+  margin-top: 2rem;
+}
+.envios form {
+  align-items: end;
+}
+.envios table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.envios th,
+.envios td {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--linha);
+}
+.envios #link {
+  overflow-wrap: anywhere;
+}

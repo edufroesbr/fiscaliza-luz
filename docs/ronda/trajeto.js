@@ -2,6 +2,7 @@
 
 // Grava a parte de cima da câmera e a posição, para achar postes apagados depois (app/trajeto.py).
 const PARTE = 0.6; // fração de cima da imagem: pega as luminárias e evita a maior parte de placas e rostos
+const DURACAO = 15 * 60 * 1000;
 const el = (id) => document.getElementById(id);
 const tela = el('tela');
 const pincel = tela.getContext('2d');
@@ -14,6 +15,8 @@ let pontos = [];
 let inicio = 0;
 let ultima = null;
 let trava = null;
+let limite = null;
+let gravacao = null; // última gravação pronta; envio.js usa
 
 const estado = (texto) => (el('estado').textContent = texto);
 
@@ -101,7 +104,7 @@ function comecar() {
   el('arquivos').replaceChildren();
   gravador = new MediaRecorder(tela.captureStream(10), {
     mimeType: tipo,
-    videoBitsPerSecond: 3_000_000,
+    videoBitsPerSecond: 2_000_000,
   });
   gravador.ondataavailable = (e) => e.data.size && partes.push(e.data);
   gravador.onstart = () => {
@@ -111,6 +114,7 @@ function comecar() {
   };
   gravador.onstop = () => entregar(partes, tipo, quando);
   gravador.start(1000);
+  limite = setTimeout(parar, DURACAO);
   manterAcesa();
   estado('Gravando. Pode seguir o trajeto.');
   el('gravar').textContent = 'Parar';
@@ -118,6 +122,7 @@ function comecar() {
 }
 
 function parar() {
+  clearTimeout(limite);
   if (gravador?.state === 'recording') gravador.stop();
   trava?.release();
   trava = null;
@@ -146,6 +151,8 @@ function entregar(partes, tipo, quando) {
     link.textContent = `Baixar ${arquivo.name} (${(arquivo.size / 1e6).toFixed(1)} MB)`;
     el('arquivos').append(link);
   }
+  gravacao = { video: arquivos[0], tipo: tipo.split('/')[1], dados };
+  document.dispatchEvent(new Event('gravacao'));
 }
 
 el('gravar').onclick = ligar;

@@ -29,3 +29,26 @@ body.trajeto {
 .trajeto #estado {
   font-weight: 600;
 }
+.trajeto h2 {
+  margin-top: 2rem;
+  font-size: 1.05rem;
+}
+.trajeto label {
+  display: block;
+  padding: 0.5rem 0;
+}
+.trajeto progress {
+  width: 100%;
+  margin-top: 1rem;
+}
+.trajeto #enviados {
+  padding: 0;
+  list-style: none;
+}
+.trajeto #enviados li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+}

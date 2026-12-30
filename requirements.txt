@@ -1,4 +1,5 @@
 fastapi>=0.115
+av>=19.1 # traz o FFmpeg; versões antigas têm falhas graves com vídeo malicioso
 uvicorn>=0.30
 rasterio>=1.4
 numpy>=2.0

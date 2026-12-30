@@ -19,6 +19,8 @@ Para uma versão específica ou para voltar atrás: `sh /root/fiscaliza-luz.sh p
 
 - A imagem é construída no GitHub (`.github/workflows/imagem.yml`) e publicada nas Releases. O servidor só baixa e confere a integridade.
 - O contêiner não publica portas, roda sem privilégios e tem limite de 768 MB de memória.
+- Um segundo contêiner, `fiscaliza-luz-verificador`, abre os vídeos dos voluntários. Ele não tem rede nem acesso ao banco e usa até 512 MB. Os convites são criados no painel, em **Trajetos enviados**.
+- Para conferir o envio depois de instalar: `curl -fsSL https://raw.githubusercontent.com/edufroesbr/fiscaliza-luz/main/implantacao/conferir-envio.py | docker exec -i fiscaliza-luz python -`
 - O instalador acrescenta uma rota ao Caddyfile do LexFlow, com cópia de segurança. Se o Caddy recusar, ele restaura o original.
 - Se o contêiner do Caddy for recriado ou o Caddyfile for substituído em uma atualização do LexFlow, rode o instalador de novo.
 - **Senha:** aparece uma vez, no fim da primeira instalação. Para trocar, apague do Caddyfile as linhas entre `# fiscaliza-luz: inicio` e `# fiscaliza-luz: fim` e rode o instalador.
@@ -41,7 +43,7 @@ Para não digitar toda vez, copie `geoportal.env.example` para `/opt/fiscaliza-l
 
 ```bash
 docker network disconnect fiscaliza-luz-proxy lexflow_caddy
-docker rm -f fiscaliza-luz
+docker rm -f fiscaliza-luz fiscaliza-luz-verificador
 ```
 
 Depois, apague a rota do Caddyfile e recarregue o Caddy. Os dados ficam no volume `fiscaliza-luz_dados`.

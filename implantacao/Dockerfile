@@ -8,9 +8,10 @@ COPY implantacao/iniciar.sh .
 COPY app app
 COPY docs/ronda docs/ronda
 COPY .dados semente
-RUN useradd --uid 10001 fiscaliza && mkdir /dados && chown fiscaliza /dados
+RUN useradd --uid 10001 fiscaliza && mkdir -p /dados /envios/entrada /envios/saida && chown -R fiscaliza /dados /envios
 USER fiscaliza
 ENV ILUMINACAO_DB=/dados/iluminacao.db ILUMINACAO_CACHE=/dados/cache ILUMINACAO_PROCESSOS=2 \
+    ENVIOS_PASTA=/envios \
     MPLCONFIGDIR=/tmp HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s \

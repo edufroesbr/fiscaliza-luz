@@ -1,5 +1,7 @@
 import base64
+import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
@@ -8,9 +10,18 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import analise, chamados, diario, fontes
+from . import analise, chamados, diario, envios, fontes
 
-app = FastAPI(title="Iluminação noturna por satélite")
+
+@asynccontextmanager
+async def _ciclo(_: FastAPI):
+    threading.Thread(target=envios.rotina, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Iluminação noturna por satélite", lifespan=_ciclo)
+app.include_router(envios.publico)
+app.include_router(envios.painel)
 leitores = ThreadPoolExecutor(max_workers=8)
 
 MES = r"^\d{4}-(0[1-9]|1[0-2])$"

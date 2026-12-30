@@ -76,6 +76,9 @@ Estudo e regras em [deteccao-automatica.md](deteccao-automatica.md).
 
 - [x] Pedir à CEB IPES os dados da telegestão e das rondas noturnas previstas no contrato
 - [x] Protótipo: página que grava vídeo e posição no carro e programa que compara com os postes (testado só com simulação)
+- [x] [Envio de vídeo por convite](video-voluntario.md), com análise isolada e exclusão do vídeo
+- [ ] Juntar imagens noturnas reais de Brasília e marcar luminárias acesas e apagadas, para treinar o detector
+- [ ] Parceria com Uber e 99 para um piloto com motoristas voluntários
 - [ ] Gravar a SQS 311 e a W1 em duas noites e comparar com os postes já conferidos
 - [ ] Pedir à SSP-DF um aviso de "rua escura" a partir das câmeras do DF 360, sem imagens
 - [ ] Conferir 59 casos sem nenhum erro (ou 93 com 1 erro) para comprovar 95% de acerto

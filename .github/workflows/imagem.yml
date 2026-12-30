@@ -59,6 +59,14 @@ jobs:
           docker run -d --name teste --read-only -v dados:/dados --tmpfs /tmp --cap-drop ALL "fiscaliza-luz:$versao"
           sleep 8
           docker exec teste python -c "import urllib.request as u; [u.urlopen('http://127.0.0.1:8000' + p) for p in ('/ronda/', '/ronda/postes/indice.json', '/api/chamados', '/')]" || { docker logs teste; exit 1; }
+      - name: Conferir o envio de vídeo com os dois contêineres
+        run: |
+          docker network create fiscaliza-luz-proxy
+          IMAGEM="fiscaliza-luz:$versao" docker compose -p conferir -f implantacao/docker-compose.yml up -d
+          sleep 8
+          docker exec -i fiscaliza-luz python - < implantacao/conferir-envio.py || { docker logs fiscaliza-luz; docker logs fiscaliza-luz-verificador; exit 1; }
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' fiscaliza-luz-verificador)" = none
+          ! docker exec fiscaliza-luz-verificador touch /envios/entrada/x 2>/dev/null
       - name: Publicar nas Releases
         env:
           GH_TOKEN: ${{ github.token }}

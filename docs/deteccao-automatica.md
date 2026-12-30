@@ -56,18 +56,29 @@ Não encontramos quantos pontos já estão conectados. É a primeira pergunta a 
 3. **Satélite** aponta apagões grandes e define por onde o veículo passa primeiro.
 4. **Cadastro** liga a posição à plaqueta e confere se já existe chamado.
 
+### O que cada fonte não cobre
+
+Medimos a distância de cada poste até a rua mais próxima, com as vias públicas oficiais do [Geoportal DF](https://www.ide.df.gov.br/geoportal/) (cerca de 7.700 km de logradouros). O carro só enxerga bem o poste que está a até uns 20 m do eixo da rua:
+
+| Base de postes | Postes  | A até 20 m de rua pública | Fora do alcance do carro |
+| -------------- | ------- | ------------------------- | ------------------------ |
+| ANEEL          | 204.127 | 75%                       | 25%                      |
+| Seduh-DF       | 299.555 | 69%                       | 31%                      |
+
+É o melhor caso, com todas as ruas gravadas e sem árvore na frente. Ficam de fora interior de quadra, praça, parque, passarela e calçada. Nesses lugares, a fonte é outra: morador com a ronda a pé, prefeitura de quadra, câmera de condomínio, telegestão e, em áreas abertas, drone autorizado. O satélite não resolve essa lacuna, porque não vê poste.
+
 ## De onde vêm as imagens
 
 Não encontramos vídeo público, noturno e com posição das ruas do DF. As fontes possíveis:
 
-| Fonte                                                                                | Situação                                                                                                                                                          |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Celular em carro voluntário                                                          | Pronto para teste: página [Gravar trajeto](ronda/trajeto.html) da ronda. Grava a parte de cima da imagem, sem som, e a posição; nada sai do aparelho sozinho      |
-| Câmeras do [DF 360](https://soubrasilia.com/cadastrar-camera-df-360-requisitos-ssp/) | Rede da Segurança Pública, com câmeras do governo e de condomínios. As imagens não são abertas. O pedido seria só o aviso "rua escura", sem imagem de pessoas     |
-| Câmera do próprio condomínio                                                         | O dono pode autorizar direto. Câmera fixa compara a mesma cena todas as noites                                                                                    |
-| Ônibus                                                                               | O [GPS da frota](https://soubrasilia.com/?p=12283) é usado no DF no Ponto. Não encontramos câmera voltada para a rua com acesso público; exige acordo com a Semob |
-| Caminhão de lixo e carros da CEB IPES                                                | Exige acordo com o SLU e a CEB IPES. A concessionária já é obrigada a fazer ronda noturna                                                                         |
-| Fotos de rua abertas (Mapillary)                                                     | A comunidade [desaconselha foto à noite](https://forum.mapillary.com/t/night-photos-or-not/198?page=3); serve para ver onde há poste, não se está aceso           |
+| Fonte                                                                                | Situação                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Celular em carro voluntário                                                          | Pronto para teste: página [Gravar trajeto](ronda/trajeto.html) da ronda. Grava a parte de cima da imagem, sem som, e a posição; nada sai do aparelho sozinho. Com convite, dá para [enviar ao servidor](video-voluntario.md) |
+| Câmeras do [DF 360](https://soubrasilia.com/cadastrar-camera-df-360-requisitos-ssp/) | Rede da Segurança Pública, com câmeras do governo e de condomínios. As imagens não são abertas. O pedido seria só o aviso "rua escura", sem imagem de pessoas                                                                |
+| Câmera do próprio condomínio                                                         | O dono pode autorizar direto. Câmera fixa compara a mesma cena todas as noites                                                                                                                                               |
+| Ônibus                                                                               | O [GPS da frota](https://soubrasilia.com/?p=12283) é usado no DF no Ponto. Não encontramos câmera voltada para a rua com acesso público; exige acordo com a Semob                                                            |
+| Caminhão de lixo e carros da CEB IPES                                                | Exige acordo com o SLU e a CEB IPES. A concessionária já é obrigada a fazer ronda noturna                                                                                                                                    |
+| Fotos de rua abertas (Mapillary)                                                     | A comunidade [desaconselha foto à noite](https://forum.mapillary.com/t/night-photos-or-not/198?page=3); serve para ver onde há poste, não se está aceso                                                                      |
 
 ### Protótipo da câmera
 
