@@ -38,4 +38,4 @@ As metas são propostas do projeto. Com menos de 30 casos, a precisão deve ser 
 
 ## Quem não conhece o Ilumina DF
 
-Muita falha pode ficar sem pedido porque o morador não sabe onde pedir. A ronda já leva ao portal oficial e deixa o texto pronto. Próximo passo: um cartaz com QR code para condomínios, escolas e prefeituras de quadra.
+Muita falha pode ficar sem pedido porque o morador não sabe onde pedir. A ronda já leva ao portal oficial e deixa o texto pronto. Há também um [cartaz A4 com QR code](cartaz/cartaz.pdf) para condomínios, escolas e prefeituras de quadra.

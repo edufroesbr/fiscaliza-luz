@@ -69,7 +69,8 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 
 ### Divulgação
 
-- [ ] Cartaz com QR code que ensina a pedir o conserto pelo canal oficial
+- [x] [Cartaz A4 com QR code](cartaz/cartaz.pdf) que ensina a pedir o conserto pelos canais oficiais
+- [ ] Distribuir o cartaz em condomínios, escolas e prefeituras de quadra
 
 ### Depois
 
