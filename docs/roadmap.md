@@ -2,7 +2,7 @@
 
 Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de estado.
 
-**Onde estamos:** a ferramenta está no ar e a análise roda todo dia. O projeto tem suspeitas, mas **nenhuma falha confirmada em campo**.
+**Onde estamos:** a ferramenta está no ar e a análise roda todo dia. A ronda já encontrou **5 postes apagados** na Asa Sul, e o satélite não viu nenhum. **Nenhuma suspeita do satélite foi confirmada em campo.** [Entenda por quê](piloto-brasilia.md#primeiras-falhas-vistas-em-campo-e-o-que-o-satélite-enxerga).
 
 ## Próximos passos, por prioridade
 
@@ -60,6 +60,8 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [ ] Completar a referência da seca em 8 áreas do Lago Sul que ficaram sem ela
 - [ ] Transformar a busca de quedas antigas em rotina do sistema
 - [ ] Separar troca por LED de falha: a troca pode parecer queda para o satélite
+- [ ] Usar os registros da ronda para apontar sequências de postes apagados, que indicam defeito no circuito
+- [ ] Rever a lista de vistoria: com o corte atual, há quase tantos aumentos quanto quedas
 - [ ] Recalibrar os cortes com as vistorias e com o histórico da CEB IPES
 - [ ] Testar o SDGSAT-1 em duas noites limpas da mesma área
 - [ ] Refazer a referência na seca de 2027
@@ -89,11 +91,11 @@ Regras: suspeita do satélite, sozinha, não abre chamado; cada poste só gera u
 
 Estas medidas ainda não existem. Dependem das vistorias:
 
-| Medida                                   | Hoje               |
-| ---------------------------------------- | ------------------ |
-| Áreas vistoriadas                        | nenhuma registrada |
-| Suspeitas confirmadas como falha         | sem dado           |
-| Falhas conhecidas que o satélite não viu | sem dado           |
-| Tempo entre o alerta e o reparo          | sem dado           |
+| Medida                                   | Hoje                 |
+| ---------------------------------------- | -------------------- |
+| Áreas vistoriadas                        | nenhuma registrada   |
+| Suspeitas confirmadas como falha         | sem dado             |
+| Falhas conhecidas que o satélite não viu | 5 de 5 (um só local) |
+| Tempo entre o alerta e o reparo          | sem dado             |
 
 Números e método: [piloto-brasilia.md](piloto-brasilia.md). Tarefas para ajudantes: [para-quem-ajuda.md](para-quem-ajuda.md).

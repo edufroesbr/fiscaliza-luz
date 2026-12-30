@@ -74,6 +74,35 @@ Em 29/12/2026, a Seduh-DF enviou o levantamento de postes feito a partir de foto
 - **Efeito na vistoria:** refeita com os dois cadastros, a lista passa de 54 para 63 áreas. As 9 novas tinham queda medida, mas eram descartadas por terem menos de 10 lâmpadas conhecidas. As 3 áreas do Plano Piloto sem poste suficiente passam a ter. Nenhum alerta novo.
 - **Limites:** quase tudo é de 2016, sem quantidade de lâmpadas nem código da CEB. Em 2023, muitos postes que tinham iluminação aparecem só como "rede elétrica".
 
+### Primeiras falhas vistas em campo e o que o satélite enxerga
+
+Em 29/12/2026, uma ronda na SQS 311 e na via W1 Sul encontrou **5 postes apagados**, 4 deles seguidos na W1. O satélite não apontou nenhum. São falsos negativos, e o motivo é a escala:
+
+- Os 5 postes caem no **mesmo quadro de 460 m**, com cerca de 148 postes nas duas bases. São perto de 3% da luz pública do quadro, se todos tiverem brilho parecido.
+- Descontados os vizinhos, o quadro mudou 0,9% nas últimas 20 passagens limpas. A oscilação normal entre quadros é de 3,2% no Plano Piloto.
+- Os 5 têm um poste da Seduh a menos de 10 m (de 2,2 a 9,9 m). Na base da ANEEL, só um tem poste a menos de 10 m.
+
+**Falso negativo, medido com apagões simulados.** O brilho de quadros afastados entre si foi reduzido nos dados reais, e a regra da vistoria (queda de 10%) foi aplicada:
+
+| Luz perdida no quadro | Encontrados no DF | Encontrados no Plano Piloto |
+| --------------------- | ----------------- | --------------------------- |
+| 5%                    | 9%                | 4%                          |
+| 10%                   | 44%               | 42%                         |
+| 15%                   | 89%               | 96%                         |
+| 20%                   | 98%               | 100%                        |
+
+A simulação reduz todas as passagens do período, isto é, supõe um apagão que durou o tempo todo.
+
+**Falso positivo, medido com o espelho.** Se as quedas fossem falhas, haveria bem mais quedas do que aumentos equivalentes. Não há, em nenhum corte (contagem antes de descartar áreas sem poste):
+
+| Corte da regra | Quedas no DF | Aumentos equivalentes |
+| -------------- | ------------ | --------------------- |
+| 10%            | 120          | 111                   |
+| 15%            | 26           | 33                    |
+| 20%            | 12           | 11                    |
+
+**Conclusão:** a lista de vistoria, sozinha, quase não se distingue do acaso, e mudar o corte não resolve. O satélite serve para apagões grandes; poste isolado ou pequena sequência só aparece na ronda ou em imagem mais nítida.
+
 ### Quedas antigas, anteriores à seca de 2026
 
 O alerta compara com os últimos 90 dias, e a vistoria, com a seca de 2026. Uma área apagada antes disso parece normal. Por isso, o brilho da seca de 2026 e o das 20 últimas passagens limpas foram comparados com as composições mensais que vão até junho de 2025, sempre em relação à média da cidade.
