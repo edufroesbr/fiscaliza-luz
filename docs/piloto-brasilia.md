@@ -47,7 +47,7 @@ A NOAA apaga a máscara de nuvens após 90 dias. Na referência, as nuvens são 
 - **Em uso:** NOAA-20 e NOAA-21. Uma área só entra na vistoria se os dois mostrarem a queda, cada um sozinho. Isso reduziu a lista de 67 para 51 áreas em 29/12/2026.
 - **Controle:** com corte de 10%, 133 pixels caíram no NOAA-20 e só 32 nos dois. Mas 44 subiram nos dois, então a concordância elimina erro de medida e não prova falha.
 - **Suomi NPP:** seria o terceiro, mas parou em 2 de novembro de 2026 ([NASA](https://www.earthdata.nasa.gov/data/alerts-outages/suomi-npp-observations-cease-november-2-2026)).
-- **SDGSAT-1:** imagem noturna de 10 m, gratuita com cadastro. Cobertura de Brasília ainda não confirmada.
+- **SDGSAT-1:** descartado. Em 30/12/2026 a equipe informou que não faz imagens de Brasília, por causa da radiação da Anomalia do Atlântico Sul.
 - **FY-3E:** tem canal noturno, mas com pixel provável de 1 km, maior que o atual.
 
 ### A base da ANEEL não mostra todos os postes do Plano Piloto
@@ -147,7 +147,7 @@ Luz sob viaduto, em túnel ou passagem subterrânea, sob marquise ou copa fechad
 | SGDC-1                         | Telebras e Defesa            | Não. É de comunicação.                                                                                                                                  |
 | CBERS-6 (previsto para 2028)   | INPE e China                 | Não. Será radar.                                                                                                                                        |
 | DMSP                           | Militar dos EUA              | Mede luz e já passou de madrugada (1h30 às 4h30), mas com pixel maior que o atual. O arquivo da NOAA termina em junho de 2025. Serve só para histórico. |
-| SDGSAT-1                       | Academia Chinesa de Ciências | Melhor opção gratuita: 10 m, com cadastro.                                                                                                              |
+| SDGSAT-1                       | Academia Chinesa de Ciências | Descartado: não faz imagens de Brasília.                                                                                                                |
 | Jilin-1                        | Comercial, China             | Melhor detalhe: 0,92 m, em cores. Pago e sob encomenda.                                                                                                 |
 
 Fontes: [INPE no AWS](https://registry.opendata.aws/cbers/), [satélites brasileiros](https://en.wikipedia.org/wiki/List_of_Brazilian_satellites), [MCTI](https://www.gov.br/mcti/pt-br/acompanhe-o-mcti/noticias/2026/12/brasil-investe-em-microlancador-para-colocar-satelites-em-orbita-sem-depender-de-outros-paises), [DMSP na NOAA](https://www.ncei.noaa.gov/products/dmsp-operational-linescan-system), [DMSP na EOG](https://eogdata.mines.edu/products/dmsp/), [SDGSAT-1](https://spj.science.org/doi/10.34133/remotesensing.1072), [Jilin-1](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11991364/).
@@ -213,7 +213,7 @@ As passagens foram normalizadas pelo brilho geral da cidade e realinhadas. Sem o
 | ------------------------------ | ----------------------------------- | ----------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
 | VIIRS, NOAA-20 e NOAA-21       | cerca de 750 m                      | toda noite, por volta de 1h30 | gratuito, sem login; no teste, cerca de 40 min após a passagem | alerta diário por área                           |
 | Black Marble (NASA)            | cerca de 500 m                      | diária                        | gratuito, com cadastro                                         | alerta diário, já corrigido para lua e atmosfera |
-| SDGSAT-1 (China)               | 10 m em pancromático, 40 m em cores | não diária                    | descrito como gratuito; cadastro a confirmar                   | localizar a via ou o quarteirão                  |
+| SDGSAT-1 (China)               | 10 m em pancromático, 40 m em cores | não diária                    | não faz imagens de Brasília                                    | nenhum em Brasília                               |
 | Jilin-1 (China)                | menos de 1 m                        | sob encomenda                 | comercial                                                      | ver pontos de luz individuais                    |
 | CBERS-4A e Amazonia-1 (Brasil) | 2 m ou mais                         | dias                          | gratuito, INPE                                                 | imagens diurnas: árvores e obras, não luz        |
 

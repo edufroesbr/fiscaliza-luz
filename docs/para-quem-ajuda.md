@@ -17,32 +17,11 @@ O **Fiscaliza Luz** procura falhas na iluminação pública de Brasília e prepa
 
 São independentes: podem ser feitas ao mesmo tempo e em qualquer ordem.
 
-### 1. Imagens noturnas do SDGSAT-1 (prioridade)
+### 1. Fotos noturnas da NASA (prioridade)
 
-Satélite chinês com imagem noturna de 10 m, gratuita para quem se cadastra. **Dúvida principal: existe imagem noturna recente de Brasília?**
+O SDGSAT-1 foi descartado: em 30/12/2026 a equipe respondeu que não faz imagens de Brasília.
 
-**Situação em 29/12/2026: cadastro enviado, aprovação pendente.** Não crie outra conta. O e-mail do titular é acompanhado todos os dias, e ele avisa quando houver resposta. Nenhuma imagem foi baixada.
-
-**Termos de uso:** os dados servem só para pesquisa científica ligada aos Objetivos de Desenvolvimento Sustentável (ODS), com citação da fonte. São proibidos o uso comercial e a transferência, venda ou redistribuição sem autorização. Por isso, só o titular da conta baixa e guarda os arquivos. Não peça nem repasse os `.zip`.
-
-Depois da aprovação, o titular:
-
-1. Entra em <https://data.sdgsat.ac.cn/login>. A senha é só dele.
-2. Confere a cota de imagens. O manual oficial fala em 20, mas isso só se confirma dentro da conta. Se ela não aparecer depois de alguns dias, pode escrever para `sdgsat1@cbas.ac.cn`.
-3. Abre a busca, em <https://data.sdgsat.ac.cn/dataQuery>, e preenche:
-   - **Área:** latitude de -16,06 a -15,49; longitude de -48,29 a -47,30. Só o Plano Piloto: de -15,84 a -15,73 e de -47,94 a -47,85.
-   - **Sensor:** GIU (Glimmer), o de luz noturna. MII e TIS não servem aqui.
-   - **Nível (Product Grade):** L4A, a confirmar na conta.
-   - **Período:** junho a dezembro de 2026. Se não houver nada, amplia para 2025.
-   - **Nuvens:** o mínimo possível.
-4. **Antes de baixar qualquer coisa**, anota o que existe: datas, cobertura da área e nuvens.
-5. Decide o que baixar. São necessárias pelo menos duas noites limpas da mesma área, em meses diferentes. Com uma só, não há como comparar.
-
-**O ajudante pode:** orientar a busca, organizar a lista de datas e redigir em inglês a pergunta ao CBAS sobre os termos (veja abaixo). **Entregar:** só a lista do que existe.
-
-**Pergunta ao CBAS, a enviar pelo titular se ele aprovar:** _"I registered for the SDGSAT-1 Open Science Program. My non-commercial civic project compares GIU night images to detect public street lighting failures in Brasília, Brazil (SDG 11). May I (1) process the images with third-party cloud or AI tools, and (2) publish derived results, such as maps of areas with reduced brightness, with proper citation, without sharing the original files?"_
-
-Ajuda: [manual do usuário](https://sdgs.un.org/sites/default/files/2025-08/CBAS%20SDGSAT-1%20User%20Manual.pdf), em inglês, com telas de cada passo.
+A NASA tem fotos noturnas de Brasília feitas da Estação Espacial e recebe [pedidos de fotos novas](https://eol.jsc.nasa.gov/RequestNewImagery). O pedido fica mais forte com um pesquisador. **Procure um professor** da UnB, do IFB ou de outra instituição, de geografia, sensoriamento remoto ou engenharia elétrica, que aceite apoiar a proposta. Só o titular envia o pedido.
 
 ### 2. Conferir os postes com o Ilumina DF
 
@@ -66,7 +45,7 @@ Visite os alertas abertos e as áreas para vistoria. Para cada lugar, anote data
 
 ### 5. Preço do Jilin-1
 
-Satélite comercial com detalhe de até 0,92 m. Peça a um revendedor o preço de uma imagem **noturna** do Plano Piloto (cerca de 120 km²), a área mínima de compra, o prazo e a licença de uso. É só cotação: não contrate nada.
+**Pergunte primeiro** se há imagem noturna de Brasília e se a radiação da Anomalia do Atlântico Sul prejudica a captura. Satélite comercial com detalhe de até 0,92 m. Peça a um revendedor o preço de uma imagem **noturna** do Plano Piloto (cerca de 120 km²), a área mínima de compra, o prazo e a licença de uso. É só cotação: não contrate nada.
 
 ## Só o titular faz
 

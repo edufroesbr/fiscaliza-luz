@@ -39,7 +39,6 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 | Autorização para publicar as posições dos postes e arquivo de 2024                                                                        | Seduh-DF                    | 29/12/2026 | Cerca de 128 mil postes a mais no mapa                          |
 | Cadastro atual e histórico de ocorrências, pela Lei de Acesso à Informação                                                                | CEB IPES, pelo Participa DF | 29/12/2026 | Medir acertos e erros; mapa atualizado                          |
 | Complemento: plaquetas, telegestão, rondas noturnas e autorização de uso (resposta até cerca de 18/01/2027, ou 28/01/2027 se prorrogarem) | CEB IPES, pelo Participa DF | 29/12/2026 | Ligar cada poste à plaqueta e saber onde já há aviso automático |
-| Aprovação do cadastro e dúvida sobre os termos de uso                                                                                     | SDGSAT-1 (CBAS)             | 29/12/2026 | Imagem noturna de 10 m, para localizar a rua                    |
 | Conversa de apresentação do projeto                                                                                                       | GDF                         | 29/12/2026 | Piloto conjunto em uma região                                   |
 
 ## A fazer
@@ -65,7 +64,10 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [ ] Separar troca por LED de falha: a troca pode parecer queda para o satélite
 - [ ] Rever a lista de vistoria: com o corte atual, há quase tantos aumentos quanto quedas
 - [ ] Recalibrar os cortes com as vistorias e com o histórico da CEB IPES
-- [ ] Testar o SDGSAT-1 em duas noites limpas da mesma área
+- [x] SDGSAT-1: descartado em 30/12/2026, pois a equipe não faz imagens de Brasília
+- [ ] Alinhar ao mapa a foto noturna da NASA de 20/05/2025 e procurar vias sem luz
+- [ ] Pedir à NASA fotos noturnas novas de Brasília
+- [ ] Pedir cotação do Jilin-1 e procurar parceiro para voo noturno
 - [ ] Refazer a referência na seca de 2027
 
 ### Detecção automática, sem depender do morador
