@@ -67,6 +67,15 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 - [ ] Testar o SDGSAT-1 em duas noites limpas da mesma área
 - [ ] Refazer a referência na seca de 2027
 
+### Detecção automática, sem depender do morador
+
+Estudo e regras em [deteccao-automatica.md](deteccao-automatica.md).
+
+- [ ] Pedir à CEB IPES os dados da telegestão e das rondas noturnas previstas no contrato
+- [ ] Protótipo: vídeo de celular em carro, com posição, para achar postes apagados na SQS 311 e na W1
+- [ ] Conferir 59 casos sem nenhum erro (ou 93 com 1 erro) para comprovar 95% de acerto
+- [ ] Autorização da CEB IPES para o envio automático
+
 ### Divulgação
 
 - [x] [Cartaz A4 com QR code](cartaz/cartaz.pdf) que ensina a pedir o conserto pelos canais oficiais

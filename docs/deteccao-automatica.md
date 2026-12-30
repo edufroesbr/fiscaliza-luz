@@ -1,0 +1,93 @@
+# Detectar a falha sem ninguém no local
+
+**Objetivo:** apontar a luz apagada sem depender do morador e abrir o chamado sozinho quando o acerto comprovado for de pelo menos 95%.
+
+**Conclusão:** nenhum satélite gratuito diário chega ao poste. O caminho é somar três camadas: a telegestão da própria CEB IPES, câmera em veículos que já rodam à noite e satélite para apagões grandes e para escolher onde olhar.
+
+## Que nitidez é necessária
+
+Conta feita com os 204.127 postes da base da ANEEL, supondo brilho igual e só luz pública. Mostra quanto da luz do quadro some quando os postes apagam (mediana):
+
+| Tamanho do quadro | 1 poste apagado | 5 postes vizinhos apagados |
+| ----------------- | --------------- | -------------------------- |
+| 460 m (atual)     | 1,3%            | 5,6%                       |
+| 130 m             | 12,5%           | 43%                        |
+| 40 m              | 100%            | 100%                       |
+
+A distância mediana entre postes vizinhos é de 28 m. Por isso, juntar mais satélites de 460 m reduz a oscilação, mas não separa um poste do outro. Com luz de comércio, casas e carros, os valores reais são menores.
+
+## O que cada tecnologia enxerga
+
+| Alternativa                             | Enxerga 1 poste? | Enxerga sequência? | Situação                                                                                                                                                                                                          |
+| --------------------------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NOAA-20 e NOAA-21, já em uso            | Não              | Só apagão grande   | Gratuito, toda noite                                                                                                                                                                                              |
+| Calor por satélite                      | Não              | Não                | Cinco a nove luminárias de 100 W aquecem um quadro de 70 a 100 m em menos de 0,01 °C, pela nossa conta. A variação natural da noite é muito maior                                                                 |
+| Infravermelho                           | Não              | Não                | A assinatura infravermelha usada em estudos é a da [lâmpada de sódio](https://arxiv.org/pdf/2409.13111), que o DF já trocou por LED                                                                               |
+| Radar                                   | Não              | Não                | Não mede luz                                                                                                                                                                                                      |
+| SDGSAT-1, 10 m                          | Talvez           | Provável           | Cadastro pendente; não passa toda noite; termos restritos a pesquisa. Um estudo em Pequim cita [95% de acerto](https://doi.org/10.1080/17538947.2023.2297013) para classificar luz de rua, e não para achar falha |
+| Jilin-1, cerca de 1 m                   | Em parte         | Sim                | Pago, sob encomenda. Estudos citam [cerca de 90%](https://ieeexplore.ieee.org/document/8981880) na posição dos postes e [F1 de 0,71](https://eprints.whiterose.ac.uk/199349/) em Quito: abaixo de 95%             |
+| Drone à noite                           | Sim              | Sim                | Exige autorização de voo; bom para conferir área, não para vigiar a cidade                                                                                                                                        |
+| Câmera em veículo                       | Sim              | Sim                | Testada pelo [MIT](https://news.mit.edu/2016/drive-monitoring-urban-streetlights-0916) em quatro cidades. Pode ir em ônibus ou caminhão de lixo. Taxa de acerto não encontrada                                    |
+| Medidor no quadro de comando            | Não              | Sim                | Vê o circuito inteiro cair; depende da CEB IPES                                                                                                                                                                   |
+| Telegestão (a luminária avisa que caiu) | Sim              | Sim                | Prevista no contrato da CEB IPES, ver abaixo                                                                                                                                                                      |
+
+Os estudos foram vistos em resumos de busca; os textos completos ainda precisam ser lidos.
+
+## A telegestão está no contrato
+
+O Caderno de Encargos da concessão (Anexo I, dezembro de 2023), publicado no site da CEB, prevê:
+
+- **Item 6.1:** telegestão em **15% dos pontos**, 7,5% no segundo ano e 7,5% no terceiro, funcionando 24 horas.
+- **Item 6.2:** o sistema deve verificar falhas nas luminárias, usar protocolos abertos e se adaptar a outros sistemas do poder concedente.
+- **Manutenção:** a concessionária deve fazer **rondas diurnas e noturnas**, sobretudo onde não há telegestão, e lançar no sistema o ponto apagado à noite.
+
+Não encontramos quantos pontos já estão conectados. É a primeira pergunta a fazer.
+
+### Pergunta para o pedido de acesso à informação
+
+> Com base na Lei 12.527/2011 e no Caderno de Encargos da concessão de iluminação pública (itens 6 e 13.5), solicito: 1) a data de início da concessão e o cronograma aprovado da telegestão; 2) quantos pontos têm telegestão hoje, por região administrativa, e a lista de logradouros atendidos; 3) quantas falhas a telegestão apontou nos últimos 12 meses, quantas foram confirmadas e o tempo médio de reparo; 4) a frequência e as rotas das rondas noturnas e quantas falhas elas registraram no mesmo período; 5) se esses dados podem ser publicados ou acessados por API, sem dados pessoais.
+
+## Como as camadas trabalham juntas
+
+1. **Telegestão ou quadro de comando** aponta a falha: maior confiança.
+2. **Câmera em veículo** cobre os pontos sem telegestão. O poste só é suspeito se aparecer apagado em duas passagens, em noites diferentes, com os vizinhos acesos ou a sequência inteira apagada.
+3. **Satélite** aponta apagões grandes e define por onde o veículo passa primeiro.
+4. **Cadastro** liga a posição à plaqueta e confere se já existe chamado.
+
+## Quando abrir chamado sozinho
+
+Não basta acertar 95% em poucos casos. Para afirmar, com 95% de confiança, que o acerto é de pelo menos 95%, cada detector precisa de uma sequência de casos conferidos no local à noite:
+
+| Erros encontrados | Casos conferidos necessários |
+| ----------------- | ---------------------------- |
+| 0                 | 59                           |
+| 1                 | 93                           |
+| 2                 | 124                          |
+| 3                 | 153                          |
+
+- A amostra deve ser sorteada, com regiões diferentes, e a regra não pode mudar durante o teste.
+- A resposta "não houve necessidade de reparo" não conta sozinha como erro: a luz pode ter voltado antes da visita.
+- **Precisão não mede o que ficou de fora.** Em um trecho sorteado, todos os postes devem ser vistos, para saber quantos apagados o sistema perdeu.
+- Se o acerto recente cair abaixo de 95%, a abertura automática para.
+- O envio automático também depende de **autorização da CEB IPES**: os termos do portal limitam o uso a fins pessoais.
+
+### Onde o satélite atual está
+
+Teste do espelho em 3.833 quadros com 10 ou mais postes, com as 20 últimas passagens contra as até 41 anteriores. Quedas verdadeiras deveriam superar os aumentos:
+
+| Corte | Quedas | Aumentos |
+| ----- | ------ | -------- |
+| 10%   | 110    | 111      |
+| 15%   | 22     | 22       |
+| 20%   | 7      | 3        |
+| 30%   | 0      | 0        |
+
+Não há corte com quedas suficientes para comprovar 95%. A partir de 30% o alarme falso é raro, mas só um apagão muito grande chega lá. **O satélite atual não deve abrir chamado sozinho.**
+
+## Ordem de trabalho
+
+1. Pedir os dados da telegestão e das rondas.
+2. Testar câmera de celular em carro no trecho da SQS 311 e da W1, onde já há postes conferidos.
+3. Testar uma imagem do SDGSAT-1 da mesma área, quando o cadastro for aprovado.
+4. Pedir preço do Jilin-1 só se o passo 3 mostrar que vale a pena.
+5. Juntar os 59 casos conferidos e pedir a autorização de envio automático.
