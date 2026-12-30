@@ -76,11 +76,11 @@ Em 29/12/2026, a Seduh-DF enviou o levantamento de postes feito a partir de foto
 
 ### Primeiras falhas vistas em campo e o que o satélite enxerga
 
-Em 29/12/2026, uma ronda na SQS 311 e na via W1 Sul encontrou **5 postes apagados**, 4 deles seguidos na W1. O satélite não apontou nenhum. São falsos negativos, e o motivo é a escala:
+Em 29/12/2026, uma ronda na SQS 311 e na via W1 Sul encontrou **6 postes apagados**, 5 deles seguidos em 138 m da W1. A sequência já tem chamado aberto na CEB IPES, feito por uma pessoa no aplicativo oficial. O satélite não apontou nenhum. São falsos negativos, e o motivo é a escala:
 
-- Os 5 postes caem no **mesmo quadro de 460 m**, com cerca de 148 postes nas duas bases. São perto de 3% da luz pública do quadro, se todos tiverem brilho parecido.
+- Os 6 postes caem no **mesmo quadro de 460 m**, com cerca de 148 postes nas duas bases. São perto de 4% da luz pública do quadro, se todos tiverem brilho parecido.
 - Descontados os vizinhos, o quadro mudou 0,9% nas últimas 20 passagens limpas. A oscilação normal entre quadros é de 3,2% no Plano Piloto.
-- Os 5 têm um poste da Seduh a menos de 10 m (de 2,2 a 9,9 m). Na base da ANEEL, só um tem poste a menos de 10 m.
+- Cinco deles foram comparados com as bases: todos têm um poste da Seduh a menos de 10 m (de 2,2 a 9,9 m). Na base da ANEEL, só um tem poste a menos de 10 m.
 
 **Falso negativo, medido com apagões simulados.** O brilho de quadros afastados entre si foi reduzido nos dados reais, e a regra da vistoria (queda de 10%) foi aplicada:
 

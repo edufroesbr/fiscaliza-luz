@@ -2,7 +2,7 @@
 
 Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de estado.
 
-**Onde estamos:** a ferramenta está no ar e a análise roda todo dia. A ronda já encontrou **5 postes apagados** na Asa Sul, e o satélite não viu nenhum. **Nenhuma suspeita do satélite foi confirmada em campo.** [Entenda por quê](piloto-brasilia.md#primeiras-falhas-vistas-em-campo-e-o-que-o-satélite-enxerga).
+**Onde estamos:** a ferramenta está no ar e a análise roda todo dia. A ronda já encontrou **6 postes apagados** na Asa Sul, 5 deles em sequência e já com chamado aberto na CEB IPES, e o satélite não viu nenhum. **Nenhuma suspeita do satélite foi confirmada em campo.** [Entenda por quê](piloto-brasilia.md#primeiras-falhas-vistas-em-campo-e-o-que-o-satélite-enxerga).
 
 ## Próximos passos, por prioridade
 
@@ -91,11 +91,11 @@ Regras: suspeita do satélite, sozinha, não abre chamado; cada poste só gera u
 
 Estas medidas ainda não existem. Dependem das vistorias:
 
-| Medida                                   | Hoje                 |
-| ---------------------------------------- | -------------------- |
-| Áreas vistoriadas                        | nenhuma registrada   |
-| Suspeitas confirmadas como falha         | sem dado             |
-| Falhas conhecidas que o satélite não viu | 5 de 5 (um só local) |
-| Tempo entre o alerta e o reparo          | sem dado             |
+| Medida                                   | Hoje                      |
+| ---------------------------------------- | ------------------------- |
+| Áreas vistoriadas                        | nenhuma registrada        |
+| Suspeitas confirmadas como falha         | sem dado                  |
+| Falhas conhecidas que o satélite não viu | 6 de 6 (um só local)      |
+| Tempo entre o chamado e o reparo         | contando desde 29/12/2026 |
 
 Números e método: [piloto-brasilia.md](piloto-brasilia.md). Tarefas para ajudantes: [para-quem-ajuda.md](para-quem-ajuda.md).
