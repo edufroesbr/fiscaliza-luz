@@ -34,12 +34,13 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 
 ## Aguardando resposta
 
-| Item                                                                       | Com quem                    | Desde      | O que destrava                               |
-| -------------------------------------------------------------------------- | --------------------------- | ---------- | -------------------------------------------- |
-| Autorização para publicar as posições dos postes e arquivo de 2024         | Seduh-DF                    | 29/12/2026 | Cerca de 128 mil postes a mais no mapa       |
-| Cadastro atual e histórico de ocorrências, pela Lei de Acesso à Informação | CEB IPES, pelo Participa DF | 29/12/2026 | Medir acertos e erros; mapa atualizado       |
-| Aprovação do cadastro e dúvida sobre os termos de uso                      | SDGSAT-1 (CBAS)             | 29/12/2026 | Imagem noturna de 10 m, para localizar a rua |
-| Conversa de apresentação do projeto                                        | GDF                         | 29/12/2026 | Piloto conjunto em uma região                |
+| Item                                                                                                                                      | Com quem                    | Desde      | O que destrava                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------- | --------------------------------------------------------------- |
+| Autorização para publicar as posições dos postes e arquivo de 2024                                                                        | Seduh-DF                    | 29/12/2026 | Cerca de 128 mil postes a mais no mapa                          |
+| Cadastro atual e histórico de ocorrências, pela Lei de Acesso à Informação                                                                | CEB IPES, pelo Participa DF | 29/12/2026 | Medir acertos e erros; mapa atualizado                          |
+| Complemento: plaquetas, telegestão, rondas noturnas e autorização de uso (resposta até cerca de 18/01/2027, ou 28/01/2027 se prorrogarem) | CEB IPES, pelo Participa DF | 29/12/2026 | Ligar cada poste à plaqueta e saber onde já há aviso automático |
+| Aprovação do cadastro e dúvida sobre os termos de uso                                                                                     | SDGSAT-1 (CBAS)             | 29/12/2026 | Imagem noturna de 10 m, para localizar a rua                    |
+| Conversa de apresentação do projeto                                                                                                       | GDF                         | 29/12/2026 | Piloto conjunto em uma região                                   |
 
 ## A fazer
 
@@ -71,7 +72,7 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 
 Estudo e regras em [deteccao-automatica.md](deteccao-automatica.md).
 
-- [ ] Pedir à CEB IPES os dados da telegestão e das rondas noturnas previstas no contrato
+- [x] Pedir à CEB IPES os dados da telegestão e das rondas noturnas previstas no contrato
 - [x] Protótipo: página que grava vídeo e posição no carro e programa que compara com os postes (testado só com simulação)
 - [ ] Gravar a SQS 311 e a W1 em duas noites e comparar com os postes já conferidos
 - [ ] Pedir à SSP-DF um aviso de "rua escura" a partir das câmeras do DF 360, sem imagens
