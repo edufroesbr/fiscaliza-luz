@@ -130,6 +130,10 @@ h1 {
   flex-wrap: wrap;
   gap: 8px;
 }
+.resposta button[aria-pressed='true'] {
+  color: #111;
+  background: #ffd60a;
+}
 .alerta {
   padding-left: 10px;
   border-left: 3px solid #ffd60a;

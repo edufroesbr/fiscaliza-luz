@@ -14,6 +14,9 @@ const PROBLEMAS = {
   arvore: 'Árvore encobrindo a luz',
   dano: 'Poste ou luminária danificado',
 };
+const RESULTADOS = { apagado: 'Havia luz apagada', aceso: 'Tudo aceso' };
+const VIZINHO = 60; // metros entre postes apagados para contar como a mesma sequência
+const SEQUENCIA = 5; // o Ilumina DF tem um tipo de chamado próprio a partir de 5 pontos
 const MAPEAR = 'mapear'; // poste que falta na base, sem defeito visto
 const nomeDo = (tipo) => (tipo === MAPEAR ? 'Poste que falta no mapa' : PROBLEMAS[tipo]);
 
@@ -258,6 +261,26 @@ function desenharRegistros() {
       .addTo(camadaRegistros);
 }
 
+// Postes apagados ainda sem chamado, agrupados de vizinho em vizinho.
+function sequencias() {
+  const restam = registros.filter((r) => r.tipo === 'apagada' && !r.protocolo);
+  const grupos = [];
+  while (restam.length) {
+    const grupo = [restam.pop()];
+    for (const a of grupo)
+      for (let i = restam.length - 1; i >= 0; i--)
+        if (mapa.distance([a.lat, a.lon], [restam[i].lat, restam[i].lon]) <= VIZINHO)
+          grupo.push(...restam.splice(i, 1));
+    if (grupo.length >= SEQUENCIA) grupos.push(grupo);
+  }
+  return grupos;
+}
+
+const textoSequencia = (grupo) =>
+  `${grupo.length} postes apagados próximos entre si, possível defeito no circuito:\n${grupo
+    .map((r, i) => `${i + 1}. ${texto(r)}`)
+    .join('\n')}`;
+
 async function copiar(conteudo) {
   try {
     await navigator.clipboard.writeText(conteudo);
@@ -297,6 +320,21 @@ function abrirRegistros() {
     'No Ilumina DF, escolha Plaqueta, toque no mesmo poste e cole o texto. Os registros ficam só neste aparelho.',
     { className: 'nota' }
   );
+  const avisos = sequencias().map((grupo) => {
+    const item = criar('div', '', { className: 'item' });
+    item.append(
+      criar(
+        'p',
+        `${grupo.length} postes apagados próximos. Se estiverem em sequência, abra um só chamado, do tipo "05 ou mais pontos apagados de noite em sequência".`,
+        { className: 'alerta' }
+      ),
+      criar('button', 'Copiar texto da sequência', {
+        type: 'button',
+        onclick: () => copiar(textoSequencia(grupo)),
+      })
+    );
+    return item;
+  });
   const itens = [...registros].reverse().map((r) => {
     const item = criar('div', '', { className: 'item' });
     const linha = criar('div', '', { className: 'linha' });
@@ -345,7 +383,7 @@ function abrirRegistros() {
     );
     return item;
   });
-  abrirPainel('Meus registros', topo, nota, ...itens);
+  abrirPainel('Meus registros', topo, nota, ...avisos, ...itens);
 }
 
 async function compartilhar() {
@@ -378,6 +416,37 @@ async function compartilhar() {
 }
 
 // ---------- Áreas para vistoria ----------
+
+const CHAVE_AREAS = 'ronda-areas';
+let vistorias = [];
+try {
+  vistorias = JSON.parse(localStorage.getItem(CHAVE_AREAS)) || [];
+} catch {
+  // sem dados guardados
+}
+
+function anotarArea(a, resultado) {
+  const lugarArea = { lat: +a.c.lat.toFixed(5), lon: +a.c.lng.toFixed(5) };
+  vistorias = vistorias.filter((v) => v.lat !== lugarArea.lat || v.lon !== lugarArea.lon);
+  vistorias.push({ ...lugarArea, resultado, queda: a.queda_pct, quando: new Date().toISOString() });
+  try {
+    localStorage.setItem(CHAVE_AREAS, JSON.stringify(vistorias));
+    avisar(`Anotado: ${RESULTADOS[resultado].toLowerCase()}.`);
+  } catch {
+    avisar('Não foi possível guardar neste aparelho. Copie o resultado antes de fechar.');
+  }
+  abrirAreas();
+}
+
+const textoVistorias = () =>
+  `Vistoria das áreas apontadas pelo satélite: ${vistorias.length} vistas, ${
+    vistorias.filter((v) => v.resultado === 'apagado').length
+  } com luz apagada.\n\n${vistorias
+    .map(
+      (v, i) =>
+        `${i + 1}. ${RESULTADOS[v.resultado]}, ${quando(v)}. Queda no satélite: ${v.queda}%. Centro da área: ${lugar(v)}.`
+    )
+    .join('\n')}`;
 
 const areas = fetch(AREAS).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
 const centro = (a) =>
@@ -445,9 +514,30 @@ async function abrirAreas() {
       ),
       linha
     );
+    const vista = vistorias.find(
+      (v) => v.lat === +a.c.lat.toFixed(5) && v.lon === +a.c.lng.toFixed(5)
+    );
+    const resposta = criar('div', '', { className: 'linha resposta' });
+    for (const [chave, nome] of Object.entries(RESULTADOS)) {
+      const botao = criar('button', nome, { type: 'button', onclick: () => anotarArea(a, chave) });
+      botao.setAttribute('aria-pressed', String(vista?.resultado === chave));
+      resposta.append(botao);
+    }
+    item.append(
+      criar('p', 'O que você viu à noite, na área toda?', { className: 'nota' }),
+      resposta
+    );
     return item;
   });
-  abrirPainel('Áreas para vistoria', nota, ...itens);
+  const resumo = vistorias.length
+    ? [
+        criar('button', `Copiar resultado das vistorias (${vistorias.length})`, {
+          type: 'button',
+          onclick: () => copiar(textoVistorias()),
+        }),
+      ]
+    : [];
+  abrirPainel('Áreas para vistoria', nota, ...resumo, ...itens);
 }
 
 function irPara(ponto, zoom) {
