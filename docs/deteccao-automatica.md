@@ -54,6 +54,27 @@ Não encontramos quantos pontos já estão conectados. É a primeira pergunta a 
 3. **Satélite** aponta apagões grandes e define por onde o veículo passa primeiro.
 4. **Cadastro** liga a posição à plaqueta e confere se já existe chamado.
 
+## De onde vêm as imagens
+
+Não encontramos vídeo público, noturno e com posição das ruas do DF. As fontes possíveis:
+
+| Fonte                                                                                | Situação                                                                                                                                                          |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Celular em carro voluntário                                                          | Pronto para teste: página [Gravar trajeto](ronda/trajeto.html) da ronda. Grava a parte de cima da imagem, sem som, e a posição; nada sai do aparelho sozinho      |
+| Câmeras do [DF 360](https://soubrasilia.com/cadastrar-camera-df-360-requisitos-ssp/) | Rede da Segurança Pública, com câmeras do governo e de condomínios. As imagens não são abertas. O pedido seria só o aviso "rua escura", sem imagem de pessoas     |
+| Câmera do próprio condomínio                                                         | O dono pode autorizar direto. Câmera fixa compara a mesma cena todas as noites                                                                                    |
+| Ônibus                                                                               | O [GPS da frota](https://soubrasilia.com/?p=12283) é usado no DF no Ponto. Não encontramos câmera voltada para a rua com acesso público; exige acordo com a Semob |
+| Caminhão de lixo e carros da CEB IPES                                                | Exige acordo com o SLU e a CEB IPES. A concessionária já é obrigada a fazer ronda noturna                                                                         |
+| Fotos de rua abertas (Mapillary)                                                     | A comunidade [desaconselha foto à noite](https://forum.mapillary.com/t/night-photos-or-not/198?page=3); serve para ver onde há poste, não se está aceso           |
+
+### Protótipo da câmera
+
+`app/trajeto.py` calcula onde cada poste deveria aparecer na imagem e verifica se há luz ali. Na dúvida, não acusa. Foi testado só com imagens simuladas: **ainda não há acerto medido em rua de verdade.**
+
+- Copa de árvore na frente pode parecer poste apagado; farol, janela e semáforo podem esconder um apagado.
+- Poste isolado tende a ficar "em dúvida", porque a luz do vizinho aparece na mesma direção. A primeira versão mira sequências.
+- Depende da posição correta dos postes, que na base da ANEEL falha no Plano Piloto.
+
 ## Quando abrir chamado sozinho
 
 Não basta acertar 95% em poucos casos. Para afirmar, com 95% de confiança, que o acerto é de pelo menos 95%, cada detector precisa de uma sequência de casos conferidos no local à noite:

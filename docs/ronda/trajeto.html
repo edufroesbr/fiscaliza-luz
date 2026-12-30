@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141414" />
+    <title>Gravar trajeto</title>
+    <link rel="stylesheet" href="ronda.css" />
+    <link rel="stylesheet" href="trajeto.css" />
+  </head>
+  <body class="trajeto">
+    <canvas id="tela" width="1280" height="432"></canvas>
+    <main>
+      <h1>Gravar trajeto</h1>
+      <p>
+        Prenda o celular deitado no suporte, com a câmera traseira para a frente. Comece e termine
+        com o carro parado. Quem dirige não mexe no celular.
+      </p>
+      <p class="nota">
+        A página grava só a parte de cima da imagem, sem som, e a posição. O arquivo fica neste
+        aparelho até você compartilhar.
+      </p>
+      <p id="estado" role="status">Câmera e localização desligadas.</p>
+      <p id="medidas" class="nota"></p>
+      <div class="linha">
+        <button id="gravar" type="button">Ligar câmera</button><a href="./">Voltar ao mapa</a>
+      </div>
+      <div id="arquivos" class="linha"></div>
+    </main>
+    <script src="trajeto.js"></script>
+  </body>
+</html>

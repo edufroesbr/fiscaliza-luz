@@ -1,0 +1,31 @@
+body.trajeto {
+  overflow: auto;
+  color: #f5f5f5;
+  background: #141414;
+}
+.trajeto canvas {
+  display: block;
+  width: 100%;
+  background: #000;
+}
+.trajeto main {
+  max-width: 40rem;
+  padding: 1rem;
+  margin: 0 auto;
+}
+.trajeto h1 {
+  font-size: 1.25rem;
+}
+.trajeto a {
+  color: #ffd60a;
+}
+.trajeto .linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.trajeto #estado {
+  font-weight: 600;
+}

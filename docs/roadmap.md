@@ -72,7 +72,9 @@ Situação em **29/12/2026**. Atualize esta página sempre que um item mudar de 
 Estudo e regras em [deteccao-automatica.md](deteccao-automatica.md).
 
 - [ ] Pedir à CEB IPES os dados da telegestão e das rondas noturnas previstas no contrato
-- [ ] Protótipo: vídeo de celular em carro, com posição, para achar postes apagados na SQS 311 e na W1
+- [x] Protótipo: página que grava vídeo e posição no carro e programa que compara com os postes (testado só com simulação)
+- [ ] Gravar a SQS 311 e a W1 em duas noites e comparar com os postes já conferidos
+- [ ] Pedir à SSP-DF um aviso de "rua escura" a partir das câmeras do DF 360, sem imagens
 - [ ] Conferir 59 casos sem nenhum erro (ou 93 com 1 erro) para comprovar 95% de acerto
 - [ ] Autorização da CEB IPES para o envio automático
 
